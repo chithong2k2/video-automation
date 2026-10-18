@@ -15,6 +15,8 @@ import { viNum } from "./Primitives";
 
 const CL = { extrapolateLeft: "clamp" as const, extrapolateRight: "clamp" as const };
 
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+
 /** PRNG có seed — cùng seed ra cùng bố cục ở mọi frame. */
 const rng = (seed: number) => {
   let a = seed >>> 0;
@@ -87,7 +89,7 @@ export const KineticHeadline: React.FC<any> = ({
   direction = "mask",
 }) => {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
+  const { fps, durationInFrames } = useVideoConfig();
   const words = String(text).split(/\s+/).filter(Boolean);
   // Tách cụm từ khoá thành từng từ: ["giả vờ ngoan"] -> giả, vờ, ngoan
   const clean = (w: string) => w.toLowerCase().replace(/[.,;:!?"“”'’()]/g, "");
@@ -97,6 +99,9 @@ export const KineticHeadline: React.FC<any> = ({
       .map(clean)
       .filter(Boolean)
   );
+  // Bước từ co lại khi cảnh ngắn: từ CUỐI phải trượt vào xong trước ~45% cảnh,
+  // nếu không chữ còn đang bay thì cảnh đã bắt đầu fade.
+  const stepF = Math.min(3.5, (durationInFrames * 0.45) / Math.max(1, words.length - 1));
 
   const STYLE: Record<string, { size: number; weight: number; ls: number; lh: number; upper?: boolean }> = {
     editorial: { size: 94, weight: 900, ls: -2.6, lh: 1.08 },
@@ -146,7 +151,7 @@ export const KineticHeadline: React.FC<any> = ({
         }}
       >
         {words.map((w, i) => {
-          const d = i * 3.5;
+          const d = i * stepF;
           const on = hl.has(clean(w));
 
           if (direction === "mask") {
@@ -618,6 +623,7 @@ export const DataStory: React.FC<any> = ({
   note,
 }) => {
   const frame = useCurrentFrame();
+  const { durationInFrames } = useVideoConfig();
   const items = asArray(data).slice(0, 6);
   const max = Math.max(...items.map((d: any) => Math.abs(Number(d.value) || 0)), 1);
 
@@ -671,7 +677,10 @@ export const DataStory: React.FC<any> = ({
       return [x, y] as [number, number];
     });
     const path = pts.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
-    const prog = interpolate(frame, [10, 10 + items.length * 22], [0, 1], CL);
+    // Đường phải vẽ xong trong ~50% đầu cảnh: nhiều điểm thì mỗi đoạn ngắn lại
+    const stepF = clamp(22, 8, (durationInFrames * 0.5 - 10) / Math.max(1, items.length));
+    const drawSpan = items.length * stepF;
+    const prog = interpolate(frame, [10, 10 + drawSpan], [0, 1], CL);
 
     return (
       <div style={{ width: 900, fontFamily: FONT }}>
@@ -702,7 +711,7 @@ export const DataStory: React.FC<any> = ({
             style={{ filter: `drop-shadow(0 0 14px ${P.sky}aa)` }}
           />
           {pts.map(([x, y], i) => {
-            const d = 10 + (i / Math.max(1, items.length - 1)) * items.length * 22;
+            const d = 10 + (i / Math.max(1, items.length - 1)) * drawSpan;
             const on = interpolate(frame, [d, d + 10], [0, 1], CL);
             return (
               <g key={i} opacity={on}>
@@ -1023,6 +1032,7 @@ export const NetworkMotion: React.FC<any> = ({
   labels = [],
 }) => {
   const frame = useCurrentFrame();
+  const { durationInFrames } = useVideoConfig();
   const seed = 1337;
 
   const count = Math.max(5, Math.min(24, Number(Array.isArray(nodes) ? nodes.length : nodes) || 14));
@@ -1058,13 +1068,16 @@ export const NetworkMotion: React.FC<any> = ({
 
   const labelList = asArray(labels);
 
+  // Link cuối phải nối xong trong ~40% đầu cảnh — nhiều link thì rút bước lại
+  const lStep = clamp(1.6, 0.5, (durationInFrames * 0.4) / Math.max(1, links.length));
+
   return (
     <div style={{ width: 900, fontFamily: FONT, position: "relative" }}>
       <svg width={900} height={960} viewBox="0 0 900 960" style={{ overflow: "visible" }}>
         {links.map(([a, b], i) => {
           const A = pts[a];
           const B = pts[b];
-          const on = interpolate(frame, [i * 1.6, i * 1.6 + 22], [0, 1], CL);
+          const on = interpolate(frame, [i * lStep, i * lStep + 22], [0, 1], CL);
           const travel = ((frame * 0.012 + i * 0.17) % 1) * on;
           return (
             <g key={i}>

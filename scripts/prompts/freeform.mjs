@@ -6,7 +6,7 @@
  * Mỗi primitive trong src/VideoTemplate/FreeScenes.tsx render được mọi nội dung
  * khớp schema — nên graphic thật sự thay đổi theo tin.
  */
-import { renderCatalog } from "../../src/library/catalog.mjs";
+import { renderCatalog, renderMinimums } from "../../src/library/catalog.mjs";
 
 /** Bộ component chuyển động dựng sẵn — sinh từ catalog, không viết tay lại. */
 export const MOTION_KIT_DOC = `
@@ -128,6 +128,8 @@ ${dir.brief}
 export const FREE_PRIMITIVES = `
 ## BỘ PRIMITIVE (13 cái — 8 cái dựng sẵn cho đẹp, "canvas" để tự vẽ,
 ## "grid/rack/stream/stamp" cho số liệu lớn và tỷ lệ)
+
+${renderMinimums()}
 
 ### 1. cover — mở đầu, 1 câu gây sốc/tò mò
 { "type":"cover", "seconds":4,

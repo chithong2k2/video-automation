@@ -149,7 +149,8 @@ export const GridScene: React.FC<any> = ({
   cellGap = 3,
 }) => {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
+  const { fps, durationInFrames } = useVideoConfig();
+  const dur = durationInFrames;
 
   const C = cl(Math.round(num(cols, 27)), 4, 40);
   const T = cl(Math.round(num(total, 100)), 2, 1200);
@@ -180,8 +181,11 @@ export const GridScene: React.FC<any> = ({
   const rows = Math.ceil(T / C);
   const cx = (C - 1) / 2;
   const cy = (rows - 1) / 2;
-  const igniteAt = 22;
-  const step = Math.max(2, Math.round(90 / Math.max(1, A)));
+  // Ô bật sáng + phần trăm + chú thích phải chạy xong trong ~45% đầu cảnh.
+  // Trước đây là hằng số (ignite 22, bước ~4) — cảnh 7s còn kịp, cảnh 5s thì
+  // chú thích hiện ở frame 136/150, sát mép fade thoát. Giờ co theo duration.
+  const igniteAt = Math.round(cl(dur * 0.09, 8, 22));
+  const step = cl(Math.round((dur * 0.45 - igniteAt) / Math.max(1, A)), 2, 8);
 
   // Đếm khớp đúng nhịp các ô bật sáng
   const count = Math.round(interpolate(frame, [igniteAt, igniteAt + step * A], [0, A], CL));
@@ -312,13 +316,20 @@ export const RackScene: React.FC<any> = ({
   caption,
 }) => {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
+  const { fps, durationInFrames } = useVideoConfig();
+  const dur = durationInFrames;
 
   const R = cl(Math.round(num(rows, 8)), 1, 16);
   const PR = cl(Math.round(num(perRow, 20)), 4, 40);
   const T = Math.max(1, num(total, 1000));
   const rowVal = num(perRowValue, T / R);
-  const count = Math.round(interpolate(frame, [16, 150], [0, T], CL));
+  // Đếm xong trong ~55% đầu cảnh. Trước đây cố định [16,150]: cảnh 6s (180 frame)
+  // thì fade thoát bắt đầu ở frame 166 — số vừa đếm xong đã bị mất. Giờ co theo dur.
+  const countStart = Math.round(cl(dur * 0.09, 8, 16));
+  const countEnd = Math.round(cl(dur * 0.55, 40, 108));
+  const count = Math.round(interpolate(frame, [countStart, countEnd], [0, T], CL));
+  // 16 hàng thì bước 7 frame/hàng quá chậm — hàng cuối phải xong trước khi đếm xong
+  const rowStep = cl(Math.round((dur * 0.4) / R), 2, 7);
 
   return (
     <div style={{ width: 900, fontFamily: FONT }}>
@@ -343,7 +354,7 @@ export const RackScene: React.FC<any> = ({
         }}
       >
         {Array.from({ length: R }, (_, r) => {
-          const rowDelay = 12 + r * 7;
+          const rowDelay = 10 + r * rowStep;
           return (
             <div key={r} style={{ display: "flex", alignItems: "center", gap: 10 }}>
               <div
@@ -397,7 +408,7 @@ export const RackScene: React.FC<any> = ({
             ? `Mỗi hàng tượng trưng ${viNum(rowVal)} ${unit}`
             : undefined)
         }
-        delay={90}
+        delay={Math.round(countEnd * 1.05)}
       />
     </div>
   );
@@ -416,13 +427,19 @@ export const StreamScene: React.FC<any> = ({
   caption,
 }) => {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
+  const { fps, durationInFrames } = useVideoConfig();
+  const dur = durationInFrames;
 
   const B = cl(Math.round(num(blocks, 80)), 20, 140);
   const T = Math.max(1, num(total, 100000));
-  const n = Math.round(interpolate(frame, [16, 150], [0, T], CL));
+  // Đếm + khối cuối phải xong trong ~50% đầu cảnh (trước đây: đếm tới frame 150,
+  // khối cuối hiện ở frame ~148 — cảnh 5,5s thì chưa xong đã fade)
+  const countStart = Math.round(cl(dur * 0.09, 8, 16));
+  const countEnd = Math.round(cl(dur * 0.5, 36, 96));
+  const n = Math.round(interpolate(frame, [countStart, countEnd], [0, T], CL));
   const scroll = interpolate(frame, [0, 180], [0, -B * 6], CL);
   const bw = cl((900 - 4 * (B - 1)) / B, 3, 30);
+  const bStep = cl(1, 0.25, (dur * 0.4 - 8) / Math.max(1, B));
 
   return (
     <div style={{ width: 900, fontFamily: FONT, overflow: "hidden" }}>
@@ -445,7 +462,7 @@ export const StreamScene: React.FC<any> = ({
         >
           {Array.from({ length: B * 2 }, (_, i) => {
             const p = spring({
-              frame: Math.max(0, frame - (8 + (i % B) * 1.0)),
+              frame: Math.max(0, frame - (8 + (i % B) * bStep)),
               fps,
               config: { damping: 16, mass: 0.6 },
             });
@@ -478,7 +495,7 @@ export const StreamScene: React.FC<any> = ({
 
       <Caption
         text={caption || (perBlock ? `Mỗi khối tượng trưng ${viNum(perBlock)} ${unit}` : undefined)}
-        delay={80}
+        delay={Math.round(countEnd * 1.05)}
       />
     </div>
   );
@@ -495,7 +512,8 @@ export const StampScene: React.FC<any> = ({
   caption,
 }) => {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
+  const { fps, durationInFrames } = useVideoConfig();
+  const dur = durationInFrames;
 
   const slam = spring({
     frame: Math.max(0, frame - 8),
@@ -508,6 +526,11 @@ export const StampScene: React.FC<any> = ({
 
   const items = Array.isArray(bars) ? bars.slice(0, 6) : [];
   const maxV = Math.max(...items.map((b: any) => Math.abs(num(b.value, 0))), 1);
+  // Thanh so sánh xong trong ~45% đầu cảnh; chú thích đứng SAU thanh cuối,
+  // không đè lên nhau như trước (caption delay 100 cố định).
+  const barStart = Math.round(cl(dur * 0.22, 22, 44));
+  const barStep = cl(Math.round((dur * 0.42) / Math.max(1, items.length)), 4, 9);
+  const barEnd = barStart + barStep * Math.max(0, items.length - 1);
 
   return (
     <div style={{ width: 900, fontFamily: FONT }}>
@@ -566,9 +589,9 @@ export const StampScene: React.FC<any> = ({
       {items.length ? (
         <div style={{ marginTop: 44, display: "flex", flexDirection: "column", gap: 18 }}>
           {items.map((b: any, i: number) => {
-            const s = enterStyle(frame, fps, 44 + i * 9, { y: 24, scale: 0.97 });
+            const s = enterStyle(frame, fps, barStart + i * barStep, { y: 24, scale: 0.97 });
             const w = spring({
-              frame: Math.max(0, frame - (46 + i * 9)),
+              frame: Math.max(0, frame - (barStart + i * barStep)),
               fps,
               config: { damping: 18, mass: 0.8 },
             });
@@ -610,7 +633,7 @@ export const StampScene: React.FC<any> = ({
         </div>
       ) : null}
 
-      <Caption text={caption || (barUnit ? `Thanh dài theo ${barUnit}` : undefined)} delay={100} />
+      <Caption text={caption || (barUnit ? `Thanh dài theo ${barUnit}` : undefined)} delay={Math.round(barEnd * 1.35)} />
     </div>
   );
 };

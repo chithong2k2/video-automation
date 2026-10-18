@@ -22,6 +22,7 @@ import "dotenv/config";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { buildFreeformPrompt, VISUAL_DIRECTIONS } from "./prompts/freeform.mjs";
 import { buildBrainstormPrompt, buildScriptPrompt } from "./prompts/brainstorm.mjs";
+import { minSceneSeconds } from "../src/library/catalog.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const EXA_API_KEY = process.env.EXA_API_KEY;
@@ -223,6 +224,10 @@ async function writeScript(newsItems, brainstorm, recentTypes) {
   if (!tally.canvas) {
     console.warn("⚠️ Không có cảnh canvas nào — video sẽ không có hình tự bố cục.");
   }
+  const bumped = enforceMinimums(script);
+  if (bumped.length) {
+    console.warn(`⏱️ Nâng thời lượng tối thiểu: ${bumped.join(" · ")}`);
+  }
   return script;
 }
 
@@ -247,11 +252,39 @@ async function writeScriptForced(newsItems, banned, recentTypes, dirKey) {
   script.metadata.concept = direction.name;
   console.log(`✅ ${script.scenes.length} cảnh · ${script.metadata?.topic || ""}`);
   console.log(`   ${script.scenes.map((s) => s.type).join(" > ")}`);
+  const bumped = enforceMinimums(script);
+  if (bumped.length) {
+    console.warn(`⏱️ Nâng thời lượng tối thiểu: ${bumped.join(" · ")}`);
+  }
   return script;
 }
 
 // ─── Voice: edge-tts cho từng cảnh + word boundary để karaoke ───────────────
 const VOICE_DIR = path.join(ROOT, "public", "voice");
+
+/**
+ * ÉP SÀN thời lượng mỗi cảnh theo loại primitive (bảng MIN_SCENE_SECONDS trong
+ * src/library/catalog.mjs).
+ *
+ * Vì sao: animation mỗi cảnh cần ~2–3 giây để chạy xong, sau đó hình phải đứng
+ * yên một nhịp để người xem KỊP ĐỌC. Nếu AI khai "seconds" thấp hơn sàn — hoặc
+ * giọng đọc ngắn hơn — cảnh bị fade thoát khi nội dung còn đang bay, người xem
+ * không đọc được gì. Prompt đã cảnh báo, đây là lớp bắt buộc phía sau.
+ *
+ * Trả về danh sách cảnh đã nâng (để log — nhiều cảnh bị nâng = prompt cần siết).
+ */
+function enforceMinimums(script) {
+  const bumped = [];
+  for (const s of script.scenes || []) {
+    const min = minSceneSeconds(s.type);
+    const cur = Number(s.seconds);
+    if (!Number.isFinite(cur) || cur < min) {
+      bumped.push(`${s.type} ${Number.isFinite(cur) ? cur : "(thiếu khai)"}s → ${min}s`);
+      s.seconds = min;
+    }
+  }
+  return bumped;
+}
 
 function ttsScene(text, index) {
   fs.mkdirSync(VOICE_DIR, { recursive: true });
@@ -314,7 +347,10 @@ async function addVoice(script) {
     const { audio, words, dur } = await ttsSceneRetry(text, i);
     scenes[i].audio = audio;
     scenes[i].words = words;
+    // Ba sàn cùng lúc: sàn theo loại cảnh > khai báo của AI > giọng đọc thật
+    // (giọng đọc dài hơn khai báo thì cảnh tự dài ra — không bao giờ cắt cụt câu).
     scenes[i].seconds = Math.max(
+      minSceneSeconds(scenes[i].type),
       Number(scenes[i].seconds) || 4,
       Number((dur + (i === scenes.length - 1 ? 0.6 : 0.3)).toFixed(2))
     );
@@ -392,6 +428,12 @@ function render(scriptPath, outPath) {
   const abs = path.resolve(ROOT, scriptPath);
   if (!fs.existsSync(abs)) throw new Error(`Không thấy ${abs}`);
   const script = JSON.parse(fs.readFileSync(abs, "utf8"));
+  // Remotion đọc lại JSON từ đĩa (--props), nên ép sàn xong phải GHI LẠI mới ăn.
+  const bumped = enforceMinimums(script);
+  if (bumped.length) {
+    fs.writeFileSync(abs, JSON.stringify(script, null, 2), "utf8");
+    console.warn(`⏱️ Nâng thời lượng tối thiểu: ${bumped.join(" · ")} (đã ghi lại ${scriptPath})`);
+  }
   const seconds = (script.scenes || []).reduce((n, s) => n + (s.seconds || 4), 0);
   console.log(`🎬 ${script.scenes.length} cảnh · ${seconds.toFixed(1)}s → ${outPath}`);
 

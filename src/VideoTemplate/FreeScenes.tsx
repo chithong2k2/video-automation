@@ -57,9 +57,12 @@ export const Headline: React.FC<{
   align?: "left" | "center";
 }> = ({ text, accent, size = 96, delay = 8, step = 4, align = "left" }) => {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
+  const { fps, durationInFrames } = useVideoConfig();
   const words = String(text || "").split(/\s+/).filter(Boolean);
   const acc = stripPunct(accent || "");
+  // Cảnh ngắn thì từ bật nhanh hơn: từ CUỐI phải xong trước ~45% cảnh,
+  // không thì chữ còn bay thì cảnh đã fade (SceneWrap bắt đầu fade ở dur-14).
+  const stepF = Math.min(step, (durationInFrames * 0.45) / Math.max(1, words.length - 1));
 
   return (
     <div
@@ -78,7 +81,7 @@ export const Headline: React.FC<{
       }}
     >
       {words.map((w, i) => {
-        const s = enterStyle(frame, fps, delay + i * step, { y: 54, scale: 0.9, damping: 12 });
+        const s = enterStyle(frame, fps, delay + i * stepF, { y: 54, scale: 0.9, damping: 12 });
         const isAcc = !!acc && stripPunct(w) === acc;
         return (
           <span
@@ -800,11 +803,20 @@ const clampN = (v: number, min: number, max: number) => Math.min(max, Math.max(m
 
 export const CanvasScene: React.FC<any> = ({ elements = [] }) => {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
+  const { fps, durationInFrames } = useVideoConfig();
   const els: any[] = Array.isArray(elements) ? elements.slice(0, 40) : [];
 
+  // AI đặt "delay" bằng frame tuyệt đối, ngầm hiểu là cảnh ~6 giây. Cảnh ngắn
+  // hơn thì co TẤT CẢ delay theo cùng một tỷ lệ: phần tử cuối vẫn kịp hiện
+  // trước khi cảnh fade, dù AI có khai bản đồ dày đặc đi nữa.
+  const rawDelays = els.map((el, i) => num(el.delay, 6 + i * 4));
+  const budget = durationInFrames * 0.55;
+  const maxDelay = Math.max(6, ...rawDelays);
+  const dScale = maxDelay > budget ? budget / maxDelay : 1;
+  const delayOf = (el: any, i: number) => num(el.delay, 6 + i * 4) * dScale;
+
   const anim = (el: any, i: number) => {
-    const delay = num(el.delay, 6 + i * 4);
+    const delay = delayOf(el, i);
     const p = spring({
       frame: Math.max(0, frame - delay),
       fps,
@@ -945,7 +957,7 @@ export const CanvasScene: React.FC<any> = ({ elements = [] }) => {
 
       {texts.map(({ el, i }) => {
         const { p } = anim(el, i);
-        const s = enterStyle(frame, fps, num(el.delay, 6 + i * 4), { y: 18, scale: 1 });
+        const s = enterStyle(frame, fps, delayOf(el, i), { y: 18, scale: 1 });
         const color = el.color || P.text;
         return (
           <div
