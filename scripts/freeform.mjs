@@ -430,6 +430,24 @@ function render(scriptPath, outPath) {
   const script = JSON.parse(fs.readFileSync(abs, "utf8"));
   // Remotion đọc lại JSON từ đĩa (--props), nên ép sàn xong phải GHI LẠI mới ăn.
   const bumped = enforceMinimums(script);
+  // Cảnh cuối của video pastel LUÔN là logo + kêu theo dõi — AI quên thì tự thêm.
+  if (script.template === "pastel") {
+    script.brand = script.brand || "NEXO STUDIO";
+    const last = (script.scenes || [])[(script.scenes || []).length - 1];
+    const endsWithBrand = last && ["endcard", "outro"].includes(String(last.type).toLowerCase());
+    if (!endsWithBrand) {
+      script.scenes.push({
+        type: "endcard",
+        seconds: 4.5,
+        brand: script.brand,
+        headline: "Theo dõi để không bỏ lỡ tin công nghệ",
+        cta: "BẤM THEO DÕI",
+        contact: "nexostudio.vn",
+        tone: "coral",
+      });
+      bumped.push("+endcard (tự thêm cảnh kết logo)");
+    }
+  }
   if (bumped.length) {
     fs.writeFileSync(abs, JSON.stringify(script, null, 2), "utf8");
     console.warn(`⏱️ Nâng thời lượng tối thiểu: ${bumped.join(" · ")} (đã ghi lại ${scriptPath})`);

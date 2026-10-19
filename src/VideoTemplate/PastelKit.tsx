@@ -18,6 +18,10 @@ import {
 } from "remotion";
 import { FONT } from "./MotionVisuals";
 
+// Logo thật của NEXO STUDIO (public/brand/ — Dương gửi 18/10/2026)
+const LOGO_MARK = staticFile("brand/logo-mark.png");
+const LOGO_FULL = staticFile("brand/logo-full.png");
+
 // ─── Palette pastel ──────────────────────────────────────────────────────────
 export const P2 = {
   bg: "#FFF6EC",
@@ -838,58 +842,65 @@ export const PastelQuote: React.FC<any> = ({ text, author, source, tone = "laven
   );
 };
 
-// ─── ENDCARD — thẻ kết thương hiệu ───────────────────────────────────────────
+// ─── ENDCARD — logo thật + thương hiệu + kêu theo dõi (cảnh CUỐI bắt buộc) ────
 export const PastelEndCard: React.FC<any> = ({ brand, headline, cta, contact, tone = "coral" }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const [a, b] = toneOf(tone);
   const pop = spring({ frame: Math.max(0, frame - 4), fps, config: { damping: 12, mass: 0.9 } });
   const float = Math.sin(frame / 20) * 6;
+  const [imgFailed, setImgFailed] = useState(false);
 
   return (
     <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", padding: "0 76px" }}>
+      {/* logo-full trong thẻ trắng nổi, lớp đổ phía sau = 2.5D */}
       <div
         style={{
           position: "absolute",
-          width: 300,
+          width: 520,
           height: 300,
-          borderRadius: 64,
+          borderRadius: 48,
           background: `linear-gradient(135deg, ${a}, ${b})`,
-          opacity: 0.35,
-          transform: `translate(20px, 26px) scale(${pop})`,
+          opacity: 0.32,
+          transform: `translate(24px, 30px) scale(${pop})`,
         }}
       />
       <div
         style={{
           position: "relative",
-          width: 220,
-          height: 220,
-          borderRadius: 64,
-          background: `linear-gradient(150deg, #FFFFFF, ${a}44)`,
-          border: `2px solid ${a}88`,
+          background: P2.card,
+          borderRadius: 48,
+          padding: "48px 64px",
           boxShadow: "0 30px 70px rgba(120,100,160,0.25)",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          fontSize: 110,
-          fontWeight: 900,
-          color: b,
           transform: `translateY(${float}px) scale(${pop})`,
+          opacity: pop,
         }}
       >
-        {String(brand || "N").charAt(0)}
-      </div>
-      <div
-        style={{
-          marginTop: 46,
-          fontSize: 30,
-          fontWeight: 800,
-          letterSpacing: 6,
-          color: P2.dim,
-          opacity: interpolate(frame, [10, 22], [0, 1], CL),
-        }}
-      >
-        {String(brand || "")}
+        {imgFailed ? (
+          <div
+            style={{
+              width: 200,
+              height: 200,
+              borderRadius: 44,
+              background: `linear-gradient(150deg, #FFFFFF, ${a}44)`,
+              border: `2px solid ${a}88`,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              fontSize: 100,
+              fontWeight: 900,
+              color: b,
+            }}
+          >
+            {String(brand || "N").charAt(0)}
+          </div>
+        ) : (
+          <Img
+            src={LOGO_FULL}
+            style={{ width: 560, height: "auto", objectFit: "contain" }}
+            onError={() => setImgFailed(true)}
+          />
+        )}
       </div>
       <div
         style={{
@@ -992,7 +1003,7 @@ export const PastelVideo: React.FC<any> = (script) => {
     <AbsoluteFill style={{ backgroundColor: P2.bg, fontFamily: FONT }}>
       <PastelBackground tone={tint} />
 
-      {/* header thương hiệu */}
+      {/* header thương hiệu — logo-mark thật */}
       <div
         style={{
           position: "absolute",
@@ -1004,23 +1015,7 @@ export const PastelVideo: React.FC<any> = (script) => {
           zIndex: 40,
         }}
       >
-        <div
-          style={{
-            width: 44,
-            height: 44,
-            borderRadius: 14,
-            background: "linear-gradient(135deg, #FF9E93, #8B7BD8)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            color: "#FFFFFF",
-            fontWeight: 900,
-            fontSize: 24,
-            boxShadow: "0 10px 24px rgba(139,123,216,0.4)",
-          }}
-        >
-          {String(script?.brand || "N").charAt(0)}
-        </div>
+        <Img src={LOGO_MARK} style={{ height: 46, width: "auto", objectFit: "contain" }} />
         <span style={{ fontSize: 24, fontWeight: 800, letterSpacing: 3, color: P2.ink }}>
           {String(script?.brand || "NEXO STUDIO")}
         </span>
