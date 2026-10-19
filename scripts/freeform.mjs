@@ -437,13 +437,16 @@ function render(scriptPath, outPath) {
   const seconds = (script.scenes || []).reduce((n, s) => n + (s.seconds || 4), 0);
   console.log(`🎬 ${script.scenes.length} cảnh · ${seconds.toFixed(1)}s → ${outPath}`);
 
+  // template: "pastel" → bộ PastelKit (tông sáng 2.5D + intro icon); mặc định FreeVideo.
+  const composition = script.template === "pastel" ? "PastelVideo" : "FreeVideo";
+
   execFileSync(
     process.platform === "win32" ? "npx.cmd" : "npx",
     [
       "remotion",
       "render",
       "src/index.ts",
-      "FreeVideo",
+      composition,
       outPath,
       `--props=${scriptPath}`,
       "--concurrency=4",

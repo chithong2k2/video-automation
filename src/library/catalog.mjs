@@ -171,6 +171,11 @@ export const MIN_SCENE_SECONDS = {
   stamp: 5,
   // Bộ kit — lấy từ chính entry trong MOTION_CATALOG, không nhắc lại bằng tay
   ...Object.fromEntries(MOTION_CATALOG.map((c) => [c.id, c.minSeconds])),
+  // Bộ pastel 2.5D tự viết (PastelKit.tsx) — intro cần đủ đất cho icon + tiêu đề
+  intro: 5,
+  headline: 4.5,
+  timeline: 5,
+  endcard: 4,
 };
 
 /** Sàn thời lượng cho một loại cảnh. Loại lạ (AI bịa type) vẫn có sàn 3,5s. */

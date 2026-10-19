@@ -2,6 +2,7 @@ import { Composition } from "remotion";
 import { VideoTemplate } from "./VideoTemplate";
 import { FreeVideo, scriptFrames } from "./VideoTemplate/FreeVideo";
 import { BeamVideo, BEAM_FRAMES } from "./VideoTemplate/BeamStory";
+import { PastelVideo, pastelScriptFrames } from "./VideoTemplate/PastelKit";
 
 export const Root: React.FC = () => {
   return (
@@ -35,6 +36,24 @@ export const Root: React.FC = () => {
         height={1920}
         calculateMetadata={({ props }: any) => ({
           durationInFrames: scriptFrames(props, 30),
+        })}
+        defaultProps={{
+          brand: "NEXO STUDIO",
+          scenes: [],
+        }}
+      />
+
+      {/* Bộ pastel 2.5D tự viết (PastelKit.tsx): nền sáng, card nhiều lớp,
+          mở đầu bằng intro tiêu đề + icon/ảnh minh hoạ — JSON đặt template:"pastel" */}
+      <Composition
+        id="PastelVideo"
+        component={PastelVideo}
+        durationInFrames={1050}
+        fps={30}
+        width={1080}
+        height={1920}
+        calculateMetadata={({ props }: any) => ({
+          durationInFrames: pastelScriptFrames(props, 30),
         })}
         defaultProps={{
           brand: "NEXO STUDIO",
