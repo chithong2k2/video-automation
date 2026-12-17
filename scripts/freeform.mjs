@@ -385,10 +385,15 @@ function uploadToRelease(videoPath, script) {
   ].join("\n");
 
   console.log("☁️ Upload lên GitHub Release...");
-  execSync(
-    `gh release create "${tag}" "${videoPath}#video.mp4" --title "Daily Video ${new Date()
-      .toISOString()
-      .slice(0, 10)}" --notes "${notes}" --repo ${REPO}`,
+  // execFileSync + mảng tham số: chữ do AI viết ($, `) không bị shell diễn giải
+  execFileSync(
+    "gh",
+    [
+      "release", "create", tag, `${videoPath}#video.mp4`,
+      "--title", `Daily Video ${new Date().toISOString().slice(0, 10)}`,
+      "--notes", notes,
+      "--repo", REPO,
+    ],
     { cwd: ROOT, stdio: "inherit" }
   );
   const url = `https://github.com/${REPO}/releases/download/${tag}/video.mp4`;
@@ -430,23 +435,17 @@ function render(scriptPath, outPath) {
   const script = JSON.parse(fs.readFileSync(abs, "utf8"));
   // Remotion đọc lại JSON từ đĩa (--props), nên ép sàn xong phải GHI LẠI mới ăn.
   const bumped = enforceMinimums(script);
-  // Cảnh cuối của video pastel LUÔN là logo + kêu theo dõi — AI quên thì tự thêm.
-  if (script.template === "pastel") {
-    script.brand = script.brand || "NEXO STUDIO";
-    const last = (script.scenes || [])[(script.scenes || []).length - 1];
-    const endsWithBrand = last && ["endcard", "outro"].includes(String(last.type).toLowerCase());
-    if (!endsWithBrand) {
-      script.scenes.push({
-        type: "endcard",
-        seconds: 4.5,
-        brand: script.brand,
-        headline: "Theo dõi để không bỏ lỡ tin công nghệ",
-        cta: "BẤM THEO DÕI",
-        contact: "nexostudio.vn",
-        tone: "coral",
-      });
-      bumped.push("+endcard (tự thêm cảnh kết logo)");
-    }
+  // Cảnh cuối LUÔN là logo + kêu theo dõi — AI quên thì tự thêm.
+  script.brand = script.brand || "NEXO STUDIO";
+  const last = (script.scenes || [])[(script.scenes || []).length - 1];
+  if (!last || !["endcard", "outro", "brandendcard"].includes(String(last.type).toLowerCase())) {
+    script.scenes.push({
+      type: "outro",
+      seconds: 4.5,
+      cta: "Theo dõi để không bỏ lỡ tin công nghệ",
+      contact: "nexostudio.vn",
+    });
+    bumped.push("+outro (tự thêm cảnh kết logo)");
   }
   if (bumped.length) {
     fs.writeFileSync(abs, JSON.stringify(script, null, 2), "utf8");
@@ -455,8 +454,7 @@ function render(scriptPath, outPath) {
   const seconds = (script.scenes || []).reduce((n, s) => n + (s.seconds || 4), 0);
   console.log(`🎬 ${script.scenes.length} cảnh · ${seconds.toFixed(1)}s → ${outPath}`);
 
-  // template: "pastel" → bộ PastelKit (tông sáng 2.5D + intro icon); mặc định FreeVideo.
-  const composition = script.template === "pastel" ? "PastelVideo" : "FreeVideo";
+  const composition = "NewsVideo"; // src/News/NewsVideo.tsx
 
   execFileSync(
     process.platform === "win32" ? "npx.cmd" : "npx",

@@ -1,7 +1,7 @@
 import "dotenv/config";
 import axios from "axios";
 import { GoogleGenerativeAI } from "@google/generative-ai";
-import { execSync } from "child_process";
+import { execSync, execFileSync } from "child_process";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -13,6 +13,7 @@ const ROOT = path.resolve(__dirname, "..");
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 const EXA_API_KEY = process.env.EXA_API_KEY;
 const ACTIVEPIECES_WEBHOOK_URL = process.env.ACTIVEPIECES_WEBHOOK_URL;
+const NO_PUBLISH = process.argv.includes("--no-publish");
 
 if (!GEMINI_API_KEY) {
   console.error("❌ Thiếu GEMINI_API_KEY trong .env");
@@ -20,7 +21,7 @@ if (!GEMINI_API_KEY) {
 }
 
 // Fail-fast: thiếu webhook thì đừng đốt 4 phút render rồi mới chết ở bước cuối
-if (!ACTIVEPIECES_WEBHOOK_URL) {
+if (!ACTIVEPIECES_WEBHOOK_URL && !NO_PUBLISH) {
   console.error("❌ Thiếu ACTIVEPIECES_WEBHOOK_URL — video sẽ không được đăng đi đâu cả.");
   process.exit(1);
 }
@@ -850,8 +851,15 @@ async function uploadToDrive(videoPath, script) {
   const notes = `TOPIC: ${topic} :: ${storyKey}\nAutomated daily video`;
 
   try {
-    execSync(
-      `gh release create "${tag}" "${videoPath}#video.mp4" --title "Daily Video ${new Date().toISOString().slice(0, 10)}" --notes "${notes}" --repo chithong2k2/video-automation`,
+    // execFileSync + mảng tham số: chữ do AI viết ($, `) không bị shell diễn giải
+    execFileSync(
+      "gh",
+      [
+        "release", "create", tag, `${videoPath}#video.mp4`,
+        "--title", `Daily Video ${new Date().toISOString().slice(0, 10)}`,
+        "--notes", notes,
+        "--repo", "chithong2k2/video-automation",
+      ],
       { stdio: "inherit" }
     );
     const publicUrl = `https://github.com/chithong2k2/video-automation/releases/download/${tag}/video.mp4`;
@@ -989,6 +997,10 @@ async function main() {
 
     const audioData = await generateVoice(voiceText);
     const videoPath = await renderVideo(script, audioData);
+    if (NO_PUBLISH) {
+      console.log("🧪 --no-publish — đã render, không upload/không đăng:", videoPath);
+      return;
+    }
     const videoUrl = await uploadToDrive(videoPath, script);
     await triggerWebhook(videoUrl, script);
 

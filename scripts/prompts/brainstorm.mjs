@@ -11,32 +11,26 @@
  * Bước 1: buildBrainstormPrompt -> 5 phương án khác nhau về bản chất
  * Bước 2: buildScriptPrompt    -> chấm điểm, chọn, rồi viết kịch bản
  */
-import { FREE_PRIMITIVES, MOTION_KIT_DOC } from "./freeform.mjs";
+import { FREE_PRIMITIVES } from "./freeform.mjs";
 
 /** Menu rút gọn — chỉ để model biết cái gì dựng được, KHÔNG phải danh sách để chọn. */
-export const PRIMITIVE_MENU = `- cover   : mở đầu, một câu hook
-- stat    : MỘT con số lớn, đếm lên
-- bars    : so sánh 2-4 con số cùng đơn vị
-- compare : hai cột đối chiếu nhiều tiêu chí
-- versus  : hai bên đối đầu
-- steps   : quy trình nhiều bước
-- quote   : một câu trích dẫn
-- grid    : lưới ô sáng dần — cho TỶ LỆ và QUY MÔ
-- rack    : nhiều hàng khối — cho SỐ LƯỢNG rất lớn
-- stream  : dải khối trôi ngang — cho KHỐI LƯỢNG dài
-- stamp   : con dấu số + thanh so sánh
-- canvas  : TỰ VẼ bằng toạ độ (text, rect, circle, line, polygon, path) trên khung 900x1200
-- outro   : kết, kêu gọi theo dõi
-
-Component bố cục hoàn chỉnh (có chuyển động riêng):
-- kineticheadline : tiêu đề chữ lớn trượt vào, nhấn từ khoá
-- beforeafter     : vấn đề ở trên / giải pháp ở dưới
-- timelineflow    : các mốc thời gian, đường nối vẽ dần
-- processdiagram  : các bước nối bằng mũi tên
-- datastory       : biểu đồ cột / đường / vòng tròn, số đếm lên
-- floatingui      : cửa sổ giao diện bay vào, xếp lớp
-- networkmotion   : mạng node + hạt sáng chạy
-- brandendcard    : thẻ kết thương hiệu + CTA`;
+export const PRIMITIVE_MENU = `- cover    : mở đầu, một câu hook chữ cực to
+- headline : một câu chốt chữ to giữa video, nhấn cụm từ khoá
+- stat     : MỘT con số lớn, đếm lên
+- bars     : so sánh 2-5 con số cùng đơn vị
+- versus   : hai con số đối đầu
+- compare  : hai bên đối chiếu nhiều tiêu chí (hoặc trước / sau)
+- steps    : diễn biến / quy trình / mốc thời gian 2-5 bước
+- quote    : một câu trích dẫn
+- grid     : lưới ô sáng dần — cho TỶ LỆ và QUY MÔ
+- donut    : một tỷ lệ % trong vòng tròn
+- line     : xu hướng theo thời gian, 3-8 điểm
+- ticker   : giá cổ phiếu / chỉ số, % tăng giảm + sparkline
+- kpis     : 2-4 ô chỉ số nhanh có emoji
+- checklist: 2-5 ý cần biết, có ✓ / ✕
+- newscard : trích bài báo (nguồn, tiêu đề, đoạn trích)
+- canvas   : TỰ VẼ bằng toạ độ (text, rect, circle, line, polygon, path) trên khung 900x1200
+- outro    : kết, logo + kêu gọi theo dõi`;
 
 const fmtNews = (newsItems) =>
   newsItems
@@ -157,8 +151,6 @@ Nếu phương án hiển nhiên thắng, phải giải thích vì sao nó thậ
 ## CÔNG CỤ
 
 ${FREE_PRIMITIVES}
-
-${MOTION_KIT_DOC}
 
 ## LUẬT VIẾT KỊCH BẢN
 

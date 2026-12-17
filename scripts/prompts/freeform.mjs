@@ -6,36 +6,7 @@
  * Mỗi primitive trong src/VideoTemplate/FreeScenes.tsx render được mọi nội dung
  * khớp schema — nên graphic thật sự thay đổi theo tin.
  */
-import { renderCatalog, renderMinimums } from "../../src/library/catalog.mjs";
-
-/** Bộ component chuyển động dựng sẵn — sinh từ catalog, không viết tay lại. */
-export const MOTION_KIT_DOC = `
-## BỘ COMPONENT CHUYỂN ĐỘNG DỰNG SẴN (8 cái)
-
-Khác với primitive ở trên: những cái này là CẢ MỘT BỐ CỤC HOÀN CHỈNH có chuyển động
-riêng, không phải một khung chữ. Dùng khi cảnh cần "diễn" chứ không chỉ "hiện".
-
-${renderCatalog()}
-
-Quy tắc dùng bộ này:
-- Chọn theo Ý NGHĨA, không theo hình thức: có vấn đề + giải pháp -> beforeafter;
-  có mốc thời gian -> timelineflow; có quy trình -> processdiagram; có số liệu -> datastory.
-- Không lạm dụng: tối đa 3 cảnh thuộc bộ này trong một video 7-9 cảnh. Còn lại dùng
-  primitive thường hoặc canvas.
-- "networkmotion" là cảnh trang trí — chỉ dùng khi nội dung nói về kết nối/hệ sinh thái,
-  đừng dùng làm nền cho số liệu.
-- Mọi component đều có fallback: thiếu ảnh/thiếu dữ liệu thì tự lùi về bố cục chữ.
-  Vì vậy ĐỪNG bịa dữ liệu để lấp — thà dùng primitive chữ còn hơn.
-
-## LỚP NỀN THEO CẢNH — là THUỘC TÍNH, không phải một cảnh
-
-Mỗi cảnh có thể thêm trường "backdrop" để đổi nền riêng cho cảnh đó:
-
-  "backdrop": "grid" | "particles" | "rings" | "beams"    // tuỳ chọn
-  "backdropIntensity": 0.8                                 // 0.3 - 1.2
-
-Tuyệt đối KHÔNG tạo một cảnh riêng chỉ để làm nền — cảnh đó sẽ trống nội dung.
-`.trim();
+import { renderMinimums } from "../../src/library/catalog.mjs";
 
 
 /**
@@ -54,9 +25,9 @@ export const VISUAL_DIRECTIONS = [
     brief:
       "Kể tin bằng ĐỘ LỚN. Người xem phải cảm được con số to đến mức nào, " +
       "không chỉ đọc nó. Ưu tiên đếm, lặp, trải dài, đóng dấu.",
-    spine: ["grid", "rack", "stream", "stamp"],
+    spine: ["grid", "stat", "bars", "donut", "kpis", "canvas"],
     need: 3,
-    limit: ["bars", "versus"],
+    limit: ["versus"],
   },
   {
     key: "DOI_CHIEU",
@@ -64,9 +35,9 @@ export const VISUAL_DIRECTIONS = [
     brief:
       "Đặt hai thứ cạnh nhau và để người xem tự thấy khác biệt. " +
       "Cấu trúc video là các cặp so sánh nối tiếp, không phải liệt kê.",
-    spine: ["versus", "compare", "bars", "steps"],
+    spine: ["versus", "compare", "bars", "steps", "checklist"],
     need: 3,
-    limit: ["grid", "rack"],
+    limit: ["grid"],
   },
   {
     key: "TU_VE",
@@ -84,9 +55,19 @@ export const VISUAL_DIRECTIONS = [
     brief:
       "Kể như một chuỗi sự kiện: cái gì xảy ra, rồi cái gì, và hệ quả là gì. " +
       "Mỗi cảnh là một mắt xích, không phải một con số rời.",
-    spine: ["steps", "stamp", "canvas", "quote"],
+    spine: ["steps", "newscard", "line", "headline", "canvas", "quote"],
     need: 3,
     limit: ["bars"],
+  },
+  {
+    key: "THI_TRUONG",
+    name: "THỊ TRƯỜNG",
+    brief:
+      "Kể như bản tin tài chính: giá, % biến động, xu hướng và tác động lên doanh nghiệp. " +
+      "Dùng khi tin có cổ phiếu, định giá, doanh thu theo quý, thị phần.",
+    spine: ["ticker", "line", "donut", "kpis", "newscard"],
+    need: 3,
+    limit: ["grid"],
   },
   {
     key: "TRON",
@@ -94,7 +75,7 @@ export const VISUAL_DIRECTIONS = [
     brief:
       "Trộn số liệu với hình vẽ tay: một cảnh cho quy mô, một cảnh tự bố cục, " +
       "một cảnh đối chiếu. Không cảnh nào được là 'khung mặc định'.",
-    spine: ["grid", "stream", "canvas", "compare"],
+    spine: ["grid", "headline", "canvas", "compare", "ticker", "newscard"],
     need: 3,
     limit: ["bars"],
   },
@@ -126,8 +107,19 @@ ${dir.brief}
 };
 
 export const FREE_PRIMITIVES = `
-## BỘ PRIMITIVE (13 cái — 8 cái dựng sẵn cho đẹp, "canvas" để tự vẽ,
-## "grid/rack/stream/stamp" cho số liệu lớn và tỷ lệ)
+## BỘ CẢNH (17 loại — "canvas" để tự vẽ, còn lại dựng sẵn)
+
+Phong cách hình: bản tin cho doanh nghiệp, tối giản hiện đại — nền trắng cho cả video,
+chữ đen rất to, MỘT màu nhấn cam, thẻ xám nhạt bo góc, không viền. Không gradient.
+Bảng màu (chỉ dùng các màu này): đen #09090B, trắng #FFFFFF, xám nhạt #F4F4F5,
+xám #71717A, cam nhấn #FF5B1F, đỏ #DC2626 (tiêu cực), xanh lá #16A34A (tích cực).
+Cam chỉ dùng cho ĐIỂM NHẤN quan trọng nhất, không tô cam tràn lan.
+Chữ trên hình phải NGẮN, giọng điềm tĩnh, chính xác như bản tin kinh tế — hình to, chữ ít.
+
+Mỗi cảnh NÊN có "emoji": MỘT emoji minh hoạ đúng nội dung cảnh, hệ thống đặt nó trong
+huy hiệu tròn (vd 💰 doanh thu, 🏭 sản xuất, 📈 tăng trưởng, 📉 sụt giảm, 🤝 hợp tác,
+⚖️ pháp lý, 🏦 ngân hàng, 🤖 AI, 🔒 bảo mật). Chọn emoji nghiêm túc, tránh mặt cười/meme.
+Bỏ trống thì hệ thống tự chọn theo loại cảnh.
 
 ${renderMinimums()}
 
@@ -135,8 +127,14 @@ ${renderMinimums()}
 { "type":"cover", "seconds":4,
   "kicker":"TÀI CHÍNH AI",              // 1-3 từ, IN HOA
   "title":"70 tỷ USD không có thật",    // 5-9 từ
-  "accent":"không",                     // ĐÚNG 1 từ trong title, sẽ tô gradient
+  "accent":"không",                     // ĐÚNG 1 từ trong title, sẽ có khối vàng nhấn
   "meta":"Theo CNBC · Bloomberg · 10/2026" }
+
+### 1b. headline — một câu chốt chữ to giữa video (chuyển ý, nhấn mạnh)
+{ "type":"headline", "seconds":4,
+  "kicker":"ĐIỀU ĐÁNG NÓI",             // optional
+  "text":"Mô hình giả vờ ngoan để qua bài kiểm tra",   // 5-10 từ
+  "highlightWords":["giả vờ ngoan"] }   // cụm có thật trong text
 
 ### 2. stat — MỘT con số duy nhất, đếm lên
 { "type":"stat", "seconds":5,
@@ -186,12 +184,55 @@ ${renderMinimums()}
   "text":"Các con số không so sánh được với nhau.",
   "author":"Bloomberg", "source":"10/10/2026" }
 
+### 7b. donut — MỘT tỷ lệ phần trăm (0-100), vòng tròn vẽ dần
+{ "type":"donut", "seconds":5,
+  "title":"Thị phần chip AI",
+  "value":82, "centerSub":"Nvidia",
+  "label":"Nvidia nắm phần lớn chip huấn luyện AI",
+  "note":"Nguồn: TechInsights" }            // optional
+
+### 7c. line — XU HƯỚNG theo thời gian, 3-8 điểm (đường vẽ dần, điểm cuối nhấn cam)
+{ "type":"line", "seconds":6,
+  "title":"Doanh thu tăng thế nào", "unit":"TỶ USD", "suffix":" tỷ",
+  "points":[ {"label":"Q1","value":12}, {"label":"Q2","value":18}, {"label":"Q3","value":27} ],
+  "note":"Gấp đôi sau hai quý" }
+
+### 7d. ticker — giá cổ phiếu / tiền / chỉ số, có % thay đổi
+{ "type":"ticker", "seconds":5,
+  "kicker":"PHIÊN HÔM NAY",
+  "symbol":"NVDA", "name":"Nvidia", "price":131.5, "currency":"USD",
+  "change":-6.2, "period":"1 ngày",                 // âm = đỏ ▼, dương = xanh ▲
+  "series":[140,139,141,137,135,132,131.5],         // optional, sparkline
+  "note":"Mất gần 200 tỷ USD vốn hoá" }
+
+### 7e. kpis — 2-4 ô chỉ số nhanh, mỗi ô 1 emoji
+{ "type":"kpis", "seconds":6,
+  "title":"Thương vụ trong 4 con số",
+  "items":[
+    { "emoji":"💰", "value":"6,5", "unit":" tỷ $", "label":"Giá mua", "highlight":true },
+    { "emoji":"👥", "value":"1.200", "label":"Nhân sự" },
+    { "emoji":"🌏", "value":"40", "unit":"+", "label":"Quốc gia" },
+    { "emoji":"📅", "value":"2027", "label":"Hoàn tất" } ] }
+
+### 7f. checklist — 2-5 ý ngắn: điều cần biết / đã có - chưa có
+{ "type":"checklist", "seconds":6,
+  "kicker":"DOANH NGHIỆP CẦN BIẾT",
+  "title":"Luật mới áp dụng từ 1/7",
+  "items":[ "Phải lưu dữ liệu trong nước", { "text":"Được chuyển dữ liệu tự do", "ok":false } ] }
+
+### 7g. newscard — trích một bài báo: nguồn, tiêu đề, đoạn trích
+{ "type":"newscard", "seconds":5,
+  "source":"Reuters", "date":"12/12/2026", "tag":"ĐỘC QUYỀN",
+  "headline":"Apple đàm phán mua startup AI 6 tỷ USD",
+  "highlightWords":["6 tỷ USD"],
+  "excerpt":"Thương vụ sẽ là lớn nhất lịch sử Apple." }
+
 ### 8. outro — bắt buộc là cảnh CUỐI
 { "type":"outro", "seconds":5,
   "cta":"Theo dõi Nexo Studio",
   "sub":"Tin công nghệ, kể trong 40 giây" }
 
-### 9. canvas — TỰ VẼ. Dùng khi 8 loại trên không diễn đạt được ý bạn muốn.
+### 9. canvas — TỰ VẼ. Dùng khi các loại trên không diễn đạt được ý bạn muốn.
 Không có giới hạn hình thức. Bạn tự đặt hình khối lên khung vẽ 900 × 1200 px
 (gốc toạ độ ở góc trên trái). Dùng cho: bản đồ, sơ đồ mạng, timeline ngang,
 biểu đồ đặc biệt, so sánh tự do, bất cứ bố cục nào bạn nghĩ ra.
@@ -202,32 +243,35 @@ biểu đồ đặc biệt, so sánh tự do, bất cứ bố cục nào bạn n
     // Chữ — dùng x,y là góc trên trái, w là bề rộng khung chữ
     { "kind":"text", "x":0, "y":0, "w":900, "size":44, "weight":900,
       "text":"Trung tâm dữ liệu AI", "align":"left",
-      "color":"#F8FAFC", "opacity":1, "lineHeight":1.3, "delay":2 },
+      "color":"#09090B", "opacity":1, "lineHeight":1.3, "delay":2 },
 
-    // Chữ nhật
-    { "kind":"rect", "x":0, "y":700, "w":640, "h":18, "radius":9,
-      "fill":"#38BDF8", "opacity":1, "delay":10 },
+    // Chữ nhật — tự có viền đen dày (sticker). Khối dùng "#FFFFFF", "#FF5B1F", "#F4F4F5"...
+    { "kind":"rect", "x":0, "y":700, "w":640, "h":24, "radius":6,
+      "fill":"#FF5B1F", "opacity":1, "delay":10 },
 
     // Tròn — x,y là TÂM
     { "kind":"circle", "x":450, "y":400, "r":90,
-      "fill":"rgba(56,189,248,0.15)", "stroke":"#38BDF8", "strokeWidth":2, "delay":12 },
+      "fill":"#F4F4F5", "stroke":"#09090B", "strokeWidth":6, "animate":"grow", "delay":12 },
 
     // Đường thẳng
     { "kind":"line", "x1":100, "y1":300, "x2":800, "y2":300,
-      "color":"#8B5CF6", "width":3, "animate":"draw", "delay":14 },
+      "color":"#09090B", "width":8, "animate":"draw", "delay":14 },
 
     // Đa giác — dùng cho bản đồ, khối hình bất kỳ
     { "kind":"polygon", "points":[[420,120],[520,140],[560,200]],
-      "fill":"rgba(56,189,248,0.1)", "stroke":"#38BDF8", "strokeWidth":2,
+      "fill":"#FFFFFF", "stroke":"#09090B", "strokeWidth":5,
       "animate":"draw", "delay":16 },
 
     // Đường cong SVG — cho hình phức tạp
     { "kind":"path", "d":"M100,500 C300,400 600,700 800,550",
-      "fill":"none", "stroke":"#10B981", "strokeWidth":3, "animate":"draw", "delay":18 }
+      "fill":"none", "stroke":"#09090B", "strokeWidth":8, "animate":"draw", "delay":18 }
   ] }
 
 Quy tắc cho canvas:
 - "kind" chỉ được là: text | rect | circle | line | polygon | path.
+- Chỉ dùng màu phẳng trong bảng màu ở trên. Không dùng rgba mờ, không gradient.
+- Nền cảnh luôn trắng: chữ đen, khối xám nhạt #F4F4F5, điểm nhấn cam #FF5B1F.
+- Chữ trong canvas tối thiểu size 36, nét dày tối thiểu 4 — video xem trên điện thoại.
 - Toạ độ phải nằm trong 900 × 1200. Đừng đặt chữ ở x < 0 hoặc y > 1100.
 - "animate": "draw" cho đường/đa giác (vẽ dần), "grow" cho tròn (nở ra), bỏ trống thì trượt vào.
 - "delay" là số frame bắt đầu (30 frame = 1 giây). Đặt lệch nhau 4-8 frame để có nhịp.
@@ -248,37 +292,6 @@ Dùng khi cần cho thấy "chỉ một phần nhỏ" hoặc phân bố trong t�
   "percentLabel":"tham số hoạt động mỗi token",
   "caption":"501 tỷ tham số tổng, nhưng mỗi lần chỉ đánh thức 23 tỷ." }
 
-### 11. rack — số lượng rất lớn, vẽ theo hàng. Cho QUY MÔ.
-Dùng khi con số quá lớn để vẽ từng đơn vị: GPU, server, cửa hàng, nhân viên.
-
-{ "type":"rack", "seconds":6,
-  "eyebrow":"Để train ra nó",
-  "rows":10, "perRow":24, "perRowValue":1050,
-  "total":10500, "unit":"GPU GB300", "unitTone":"amber",
-  "caption":"10.500 GPU · 4 tuần pre-train + 4 tuần reinforcement learning." }
-
-### 12. stream — dải khối trôi ngang. Cho KHỐI LƯỢNG DÀI.
-Dùng cho token, giao dịch, dòng dữ liệu liên tục.
-
-{ "type":"stream", "seconds":5.5,
-  "eyebrow":"Cửa sổ ngữ cảnh",
-  "blocks":100, "perBlock":10000, "total":1000000,
-  "unit":"token", "unitTone":"green",
-  "caption":"Mỗi khối tượng trưng 10.000 token. Dải chạy tiếp, không phải toàn bộ." }
-
-### 13. stamp — con dấu + thanh so sánh. Cho PHÊ DUYỆT / GIẤY PHÉP / CHỨNG NHẬN.
-Dùng khi tin có một cột mốc long trọng (giấy phép, chứng nhận, thoả thuận) kèm số liệu so sánh.
-
-{ "type":"stamp", "seconds":6.5,
-  "stampText":"APACHE 2.0",
-  "subtitle":"Không phí, không giới hạn thương mại",
-  "stampTone":"green",
-  "bars":[
-    { "name":"BF16",  "value":2,   "note":"đầy đủ, nặng nhất" },
-    { "name":"FP8",   "value":1,   "note":"nửa dung lượng" },
-    { "name":"NVFP4", "value":0.5, "note":"nhẹ nhất" }
-  ],
-  "caption":"Ba định dạng checkpoint · BF16 = 2 byte, FP8 = 1 byte, NVFP4 = 0,5 byte." }
 ## LỜI THOẠI (bắt buộc, mọi cảnh đều phải có)
 
 Mỗi cảnh có thêm trường "voiceover": câu tiếng Việt sẽ được đọc thành tiếng.
@@ -334,8 +347,6 @@ ${news}${banned}
 
 ${FREE_PRIMITIVES}
 
-${MOTION_KIT_DOC}
-
 ${direction ? directionBlock(direction, recentTypes) : ""}
 
 ## LUẬT VIẾT KỊCH BẢN
@@ -348,7 +359,10 @@ ${direction ? directionBlock(direction, recentTypes) : ""}
 5. Chỉ dùng primitive có trong danh sách trên. Không bịa type mới.
 6. "accent" phải là một từ CÓ THẬT trong "title", nguyên văn.
 7. Mọi con số phải xuất hiện trong tin đầu vào. Không suy diễn, không làm tròn bừa, không bịa số.
-8. Nếu tin không có số liệu thì KHÔNG dùng "stat"/"bars"/"versus" — dùng cover/compare/steps/quote.
+8. Nếu tin không có số liệu thì KHÔNG dùng "stat"/"bars"/"versus"/"donut"/"line"/"ticker"/"kpis"
+   — dùng cover/compare/steps/quote/checklist/newscard.
+8b. Đa dạng: trong một video không lặp một loại cảnh quá 2 lần; ưu tiên trộn cảnh số liệu
+   với cảnh chữ (checklist, newscard, quote) để nhịp không đều đều.
 9. "note"/"source" phải ghi nguồn thật lấy từ tin đầu vào.
 10. Giọng văn: thẳng, cụ thể, không giật tít rỗng. Tiếng Việt có dấu đầy đủ.
 11. MỌI cảnh đều PHẢI có "voiceover" — đó là lời đọc thành tiếng. Chữ hiển thị trên

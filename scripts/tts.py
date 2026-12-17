@@ -1,23 +1,64 @@
+"""Tạo giọng đọc + mốc thời gian từng từ (cho phụ đề karaoke).
+
+Ưu tiên ElevenLabs nếu có ELEVENLABS_API_KEY; lỗi (hết credit, mạng...) thì tự
+quay về edge-tts để pipeline không chết.
+
+Kiểm tra nhanh:  python -m doctest scripts/tts.py
+"""
 import asyncio
+import base64
 import json
+import os
 import sys
-import edge_tts
+import urllib.request
 
-async def main():
-    if len(sys.argv) < 3:
-        print("Usage: python tts.py <text_file> <output_file> [subtitles_file]")
-        sys.exit(1)
+EDGE_VOICE = "vi-VN-HoaiMyNeural"
 
-    text_file = sys.argv[1]
-    output_file = sys.argv[2]
-    subtitles_file = sys.argv[3] if len(sys.argv) > 3 else "public/subtitles.json"
 
-    with open(text_file, "r", encoding="utf-8") as f:
-        text = f.read().strip()
+def chars_to_words(chars, starts, ends):
+    """Gộp mốc thời gian từng ký tự (ElevenLabs) thành từng từ.
 
-    voice = "vi-VN-HoaiMyNeural"
-    communicate = edge_tts.Communicate(text, voice, rate="+5%", pitch="+0Hz")
+    >>> chars_to_words(list("Xin chào"), [0,.1,.2,.3,.4,.5,.6,.7], [.1,.2,.3,.4,.5,.6,.7,.8])
+    [{'word': 'Xin', 'start': 0, 'end': 0.3}, {'word': 'chào', 'start': 0.4, 'end': 0.8}]
+    """
+    words, cur = [], None
+    for c, s, e in zip(chars, starts, ends):
+        if c.isspace():
+            cur = None
+            continue
+        if cur is None:
+            cur = {"word": "", "start": round(s, 3), "end": 0}
+            words.append(cur)
+        cur["word"] += c
+        cur["end"] = round(e, 3)
+    return words
 
+
+def elevenlabs_tts(text, output_file, api_key):
+    # Mặc định: "Vy - Modern News & Tech Host" (nữ, giọng Hà Nội)
+    voice = os.environ.get("ELEVENLABS_VOICE_ID") or "zwB61aWIjhEvaXX7RPAC"
+    model = os.environ.get("ELEVENLABS_MODEL") or "eleven_flash_v2_5"
+    req = urllib.request.Request(
+        f"https://api.elevenlabs.io/v1/text-to-speech/{voice}/with-timestamps",
+        data=json.dumps({"text": text, "model_id": model, "language_code": "vi"}).encode(),
+        headers={"xi-api-key": api_key, "Content-Type": "application/json"},
+    )
+    with urllib.request.urlopen(req, timeout=120) as r:
+        data = json.load(r)
+    with open(output_file, "wb") as f:
+        f.write(base64.b64decode(data["audio_base64"]))
+    a = data.get("alignment") or data.get("normalized_alignment") or {}
+    return chars_to_words(
+        a.get("characters", []),
+        a.get("character_start_times_seconds", []),
+        a.get("character_end_times_seconds", []),
+    )
+
+
+async def edge_tts_words(text, output_file):
+    import edge_tts
+
+    communicate = edge_tts.Communicate(text, EDGE_VOICE, rate="+5%", pitch="+0Hz")
     word_boundaries = []
     sentence_boundaries = []
 
@@ -50,7 +91,31 @@ async def main():
                         curr_time += w_dur
 
     # Ưu tiên word_boundaries nếu có, nếu không thì dùng sentence_boundaries
-    final_words = word_boundaries if word_boundaries else sentence_boundaries
+    return word_boundaries if word_boundaries else sentence_boundaries
+
+
+async def main():
+    if len(sys.argv) < 3:
+        print("Usage: python tts.py <text_file> <output_file> [subtitles_file]")
+        sys.exit(1)
+
+    text_file = sys.argv[1]
+    output_file = sys.argv[2]
+    subtitles_file = sys.argv[3] if len(sys.argv) > 3 else "public/subtitles.json"
+
+    with open(text_file, "r", encoding="utf-8") as f:
+        text = f.read().strip()
+
+    final_words = None
+    api_key = os.environ.get("ELEVENLABS_API_KEY")
+    if api_key:
+        try:
+            final_words = elevenlabs_tts(text, output_file, api_key)
+            print(f"ElevenLabs OK ({len(text)} ky tu)")
+        except Exception as e:  # hết credit / lỗi mạng -> edge-tts
+            print(f"ElevenLabs loi ({e}) -> chuyen sang edge-tts")
+    if not final_words:
+        final_words = await edge_tts_words(text, output_file)
 
     # Dự phòng khẩn cấp nếu API không trả về boundaries
     if not final_words:

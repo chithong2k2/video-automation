@@ -13,6 +13,7 @@
   "dependencies": {
     "@google/generative-ai": "^0.21.0",
     "@remotion/cli": "4.0.536",
+    "@remotion/google-fonts": "4.0.536",
     "axios": "^1.7.0",
     "dotenv": "^16.4.0",
     "remotion": "4.0.536"

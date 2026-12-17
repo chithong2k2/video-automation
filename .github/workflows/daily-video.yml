@@ -52,7 +52,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y \
             fonts-noto \
-            fonts-noto-cjk
+            fonts-noto-cjk \
+            fonts-noto-color-emoji
 
       - name: Install dependencies
         run: |
@@ -80,13 +81,15 @@ jobs:
             echo "RECENT_TYPES=$TYPES"
           } >> "$GITHUB_ENV"
 
-      # TIN TỨC -> hệ mới: FreeVideo + thư viện primitive + voice từng cảnh
-      - name: Render news video (FreeVideo + voice)
+      # TIN TỨC -> NewsVideo (src/News) + voice từng cảnh
+      - name: Render news video (NewsVideo + voice)
         if: ${{ (inputs.type || 'auto') != 'lesson' }}
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           EXA_API_KEY: ${{ secrets.EXA_API_KEY }}
           ACTIVEPIECES_WEBHOOK_URL: ${{ secrets.ACTIVEPIECES_WEBHOOK_URL }}
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          ELEVENLABS_VOICE_ID: ${{ secrets.ELEVENLABS_VOICE_ID }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           node scripts/freeform.mjs live --out out/video.mp4 \
@@ -100,8 +103,13 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           EXA_API_KEY: ${{ secrets.EXA_API_KEY }}
           ACTIVEPIECES_WEBHOOK_URL: ${{ secrets.ACTIVEPIECES_WEBHOOK_URL }}
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          ELEVENLABS_VOICE_ID: ${{ secrets.ELEVENLABS_VOICE_ID }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: node scripts/pipeline.mjs --type=lesson ${{ inputs.dry_run && '--dry-run' || '' }}
+        run: |
+          node scripts/pipeline.mjs --type=lesson \
+            ${{ inputs.dry_run && '--dry-run' || '' }} \
+            ${{ !inputs.publish && '--no-publish' || '' }}
 
       # Giữ video như artifact phòng khi cần xem lại
       - name: Upload video artifact

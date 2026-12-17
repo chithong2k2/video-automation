@@ -10,15 +10,14 @@
  * để nếu cron trễ vài phút vẫn bắt kịp.
  */
 
-// Giờ Việt Nam (UTC+7) -> loại video
+// "Thứ Giờ" Việt Nam (UTC+7) -> loại video. Thứ: T2..T7, CN.
+// 3 clip/tuần cho vừa 10K ký tự/tháng của ElevenLabs free.
 const SLOTS = {
-  "07:15": "news",
-  "10:05": "lesson",
-  "13:05": "news",
-  "16:05": "news",
-  "18:35": "lesson",
-  "20:35": "news",
+  "T2 20:00": "news",
+  "T4 20:00": "news",
+  "T6 20:00": "news",
 };
+const DOW = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
 
 // Cron có thể trễ vài phút -> chấp nhận bắn trong vòng WINDOW_MIN phút sau slot
 const WINDOW_MIN = 10;
@@ -27,6 +26,7 @@ function vnParts(ms) {
   const d = new Date(ms + 7 * 3600_000);
   return {
     ymd: d.toISOString().slice(0, 10),
+    dow: DOW[d.getUTCDay()],
     minutes: d.getUTCHours() * 60 + d.getUTCMinutes(),
     label: `${String(d.getUTCHours()).padStart(2, "0")}:${String(
       d.getUTCMinutes()
@@ -57,7 +57,9 @@ export default {
     const now = vnParts(event.scheduledTime ?? Date.now());
 
     for (const [slot, type] of Object.entries(SLOTS)) {
-      const [h, m] = slot.split(":").map(Number);
+      const [day, time] = slot.split(" ");
+      if (day !== now.dow) continue;
+      const [h, m] = time.split(":").map(Number);
       const slotMin = h * 60 + m;
 
       if (now.minutes < slotMin || now.minutes >= slotMin + WINDOW_MIN) continue;
@@ -99,7 +101,7 @@ export default {
     return Response.json({
       ok: true,
       service: "video-automation-cron",
-      gioVietNam: now.label,
+      gioVietNam: `${now.dow} ${now.label}`,
       ngay: now.ymd,
       slots: SLOTS,
       windowMinutes: WINDOW_MIN,

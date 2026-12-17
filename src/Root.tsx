@@ -1,13 +1,49 @@
 import { Composition } from "remotion";
 import { VideoTemplate } from "./VideoTemplate";
-import { FreeVideo, scriptFrames } from "./VideoTemplate/FreeVideo";
-import { BeamVideo, BEAM_FRAMES } from "./VideoTemplate/BeamStory";
-import { PastelVideo, pastelScriptFrames } from "./VideoTemplate/PastelKit";
+import { NewsVideo, newsFrames } from "./News/NewsVideo";
+import { SAMPLE } from "./News/sample";
+import { NewsBroadcast } from "./NewsBroadcast/NewsBroadcast";
 
 export const Root: React.FC = () => {
   return (
     <>
-      {/* Hệ cũ: kịch bản cố định 6 khung + voiceover + phụ đề karaoke */}
+      {/* Video tin tức dọc 9:16 — AI viết kịch bản, scripts/freeform.mjs render */}
+      <Composition
+        id="NewsVideo"
+        component={NewsVideo}
+        durationInFrames={1080}
+        fps={30}
+        width={1080}
+        height={1920}
+        calculateMetadata={({ props }: any) => ({
+          durationInFrames: newsFrames(props, 30),
+        })}
+        defaultProps={SAMPLE}
+      />
+
+      {/* Bản tin thời sự chuẩn TV / YouTube (16:9 Landscape) */}
+      <Composition
+        id="NewsBroadcast"
+        component={NewsBroadcast}
+        durationInFrames={180} // 6 giây cho clip test mẫu
+        fps={30}
+        width={1920}
+        height={1080}
+        defaultProps={{
+          videoSrc: "sample_reporter.mp4",
+          channelName: "THỜI SỰ 24H",
+          location: "HÀ NỘI",
+          breakingText: "BẢN TIN ĐẶC BIỆT",
+          headline: "ĐỘT PHÁ MỚI TRONG CÔNG NGHỆ VIDEO TỰ ĐỘNG HÓA 2026",
+          subHeadline: "Ứng dụng Remotion cho phép tạo bản tin truyền hình chuyên nghiệp theo thời gian thực",
+          tickerText: "TIN VẮN: Giá vàng hôm nay ổn định • Thị trường công nghệ bùng nổ làn sóng AI video • Hà Nội đón đợt không khí mát mẻ • Đội tuyển thể thao sẵn sàng cho giải đấu quốc tế • Cập nhật liên tục 24/7...",
+          speakerName: "NGUYỄN VĂN A",
+          speakerTitle: "Phóng viên thường trú",
+          themeColor: "#D32F2F",
+        }}
+      />
+
+      {/* Hệ cũ (video bài học, scripts/pipeline.mjs): kịch bản cố định + phụ đề karaoke */}
       <Composition
         id="VideoTemplate"
         component={VideoTemplate}
@@ -24,51 +60,6 @@ export const Root: React.FC = () => {
           audioUrl: "",
           subtitles: [],
         }}
-      />
-
-      {/* Hệ tự do: AI tự dựng cảnh + graphic từ dữ liệu tin tức */}
-      <Composition
-        id="FreeVideo"
-        component={FreeVideo}
-        durationInFrames={1080}
-        fps={30}
-        width={1080}
-        height={1920}
-        calculateMetadata={({ props }: any) => ({
-          durationInFrames: scriptFrames(props, 30),
-        })}
-        defaultProps={{
-          brand: "NEXO STUDIO",
-          scenes: [],
-        }}
-      />
-
-      {/* Bộ pastel 2.5D tự viết (PastelKit.tsx): nền sáng, card nhiều lớp,
-          mở đầu bằng intro tiêu đề + icon/ảnh minh hoạ — JSON đặt template:"pastel" */}
-      <Composition
-        id="PastelVideo"
-        component={PastelVideo}
-        durationInFrames={1050}
-        fps={30}
-        width={1080}
-        height={1920}
-        calculateMetadata={({ props }: any) => ({
-          durationInFrames: pastelScriptFrames(props, 30),
-        })}
-        defaultProps={{
-          brand: "NEXO STUDIO",
-          scenes: [],
-        }}
-      />
-
-      {/* Video một lần: component viết riêng cho tin Beam 501B */}
-      <Composition
-        id="BeamVideo"
-        component={BeamVideo}
-        durationInFrames={BEAM_FRAMES}
-        fps={30}
-        width={1080}
-        height={1920}
       />
     </>
   );
