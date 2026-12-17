@@ -313,17 +313,18 @@ function ttsScene(text, index) {
   };
 }
 
-/** edge-tts hay chập chờn (403 / no audio) -> thử lại, chờ tăng dần. */
+/** edge-tts hay bị máy chủ ngắt (no audio / 1006), nhất là trên runner GitHub -> thử lại, chờ 3/6/12/24s. */
 async function ttsSceneRetry(text, index) {
+  const TRIES = 5;
   let last;
-  for (let attempt = 1; attempt <= 3; attempt++) {
+  for (let attempt = 1; attempt <= TRIES; attempt++) {
     try {
       return ttsScene(text, index);
     } catch (e) {
       last = e;
-      if (attempt < 3) {
-        console.warn(`   ↻ lỗi (${e.message.split("\n")[0].slice(0, 60)}) — thử lại ${attempt + 1}/3`);
-        await sleep(2000 * attempt);
+      if (attempt < TRIES) {
+        console.warn(`   ↻ lỗi (${e.message.split("\n")[0].slice(0, 60)}) — thử lại ${attempt + 1}/${TRIES}`);
+        await sleep(3000 * 2 ** (attempt - 1));
       }
     }
   }
