@@ -46,13 +46,14 @@ jobs:
           node-version: "22"
           cache: "npm"
 
-      # Remotion cần Chrome & phông chữ để render sắc nét
+      # Chữ chính là Be Vietnam Pro (@remotion/google-fonts); máy chỉ cần font dự phòng + emoji.
+      # KHÔNG cài fonts-noto / fonts-noto-cjk: kéo theo 315 MB, mirror apt từng treo 30 phút (run 50106124162).
       - name: Install Chrome dependencies
+        timeout-minutes: 8
         run: |
           sudo apt-get update
-          sudo apt-get install -y \
-            fonts-noto \
-            fonts-noto-cjk \
+          sudo apt-get install -y --no-install-recommends -o Acquire::Retries=3 \
+            fonts-noto-core \
             fonts-noto-color-emoji
 
       - name: Install dependencies
