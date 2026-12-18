@@ -106,7 +106,11 @@ export const normalize = (raw: S): S => {
     case "kpis":
     case "checklist":
     case "newscard":
+    case "photo":
       return { ...s, type: t };
+    case "image":
+    case "picture":
+      return { ...s, type: "photo" };
     case "pie":
     case "percent":
       return { ...s, type: "donut" };
@@ -147,6 +151,7 @@ export const EMOJI: Record<string, string> = {
   kpis: "📌",
   checklist: "✅",
   newscard: "📰",
+  photo: "📷",
 };
 
 // ─── Mảnh dùng chung ─────────────────────────────────────────────────────────
@@ -597,10 +602,25 @@ const Steps: React.FC<SceneProps> = ({ s, dur, k }) => {
   );
 };
 
+/** Ảnh lớn + chú thích. Không có ảnh (tải lỗi) thì thành câu chốt chữ to. */
+const PhotoScene: React.FC<SceneProps> = ({ s, dur, k }) =>
+  s.photo ? (
+    <>
+      <Photo s={s} height={680} at={0} />
+      <div style={{ marginTop: 40, display: "flex", flexDirection: "column" }}>
+        <Kicker text={s.kicker} bg={k.accent} fg={INK} at={10} />
+        <Title text={str(s.caption)} size={fit(str(s.caption), 72, 54, 30)} k={k} highlights={arr(s.highlightWords)} at={12} />
+      </div>
+    </>
+  ) : (
+    <Headline s={{ ...s, text: s.caption, highlights: s.highlightWords }} dur={dur} k={k} />
+  );
+
 const Quote: React.FC<SceneProps> = ({ s, k }) => {
   const frame = useCurrentFrame();
   return (
     <>
+      {s.photo ? <div style={{ marginBottom: 40 }}><Photo s={s} height={400} at={0} /></div> : null}
       <div style={{ position: "relative", ...sticker(WHITE, -2, 14), padding: "44px 44px 52px", ...pop(frame, 0, -2, 14) }}>
         <div style={{ fontFamily: DISPLAY, fontSize: 160, fontWeight: 800, lineHeight: 0.6, color: k.accent === PAL.yellow ? PAL.pink : k.accent }}>
           “
@@ -1048,6 +1068,7 @@ const SCENES: Record<string, React.FC<SceneProps>> = {
   kpis: Kpis,
   checklist: Checklist,
   newscard: NewsCard,
+  photo: PhotoScene,
   cover: Cover,
   headline: Headline,
   stat: Stat,

@@ -375,6 +375,10 @@ async function ttsSceneRetry(text, index) {
   throw last;
 }
 
+/** Số thứ tự (từ 1) các cảnh không có lời đọc. */
+const missingVoice = (script) =>
+  (script.scenes || []).flatMap((s, i) => (String(s.voiceover || "").trim() ? [] : [i + 1]));
+
 /**
  * Sinh giọng cho mọi cảnh có "voiceover".
  * Scene tự dài ra nếu giọng đọc dài hơn thời lượng khai báo — không bao giờ cắt cụt câu.
@@ -559,14 +563,19 @@ const save = (script, file = "out/freeform-script.json") => {
     const recentTypes = envList("RECENT_TYPES");
     const forced = flag("direction", "").trim().toUpperCase();
 
+    // Đường mặc định: AI tự nghĩ 5 phương án -> chấm điểm -> chọn -> viết.
+    // --direction: ép một hướng cố định, bỏ qua brainstorm.
+    const bs = forced ? null : await brainstormConcepts(news, banned, recentTypes);
     let script;
-    if (forced) {
-      // Đường thủ công: ép một hướng cố định, bỏ qua brainstorm
-      script = await writeScriptForced(news, banned, recentTypes, forced);
-    } else {
-      // Đường mặc định: AI tự nghĩ 5 phương án -> chấm điểm -> chọn -> viết
-      const bs = await brainstormConcepts(news, banned, recentTypes);
-      script = await writeScript(news, bs, recentTypes);
+    // Gemini đôi khi quên "voiceover" ở vài cảnh -> cảnh câm, không phụ đề (run 50213331463).
+    for (let attempt = 1; ; attempt++) {
+      script = forced
+        ? await writeScriptForced(news, banned, recentTypes, forced)
+        : await writeScript(news, bs, recentTypes);
+      const mute = missingVoice(script);
+      if (!mute.length) break;
+      if (attempt >= 3) throw new Error(`Cảnh ${mute.join(", ")} vẫn thiếu voiceover sau 3 lần viết`);
+      console.warn(`⚠️ Cảnh ${mute.join(", ")} thiếu voiceover — viết lại kịch bản (${attempt + 1}/3)`);
     }
     await attachPhotos(script, news);
     await addVoice(script);

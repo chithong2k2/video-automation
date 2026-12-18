@@ -22,6 +22,7 @@ export const MIN_SCENE_SECONDS = {
   kpis: 5,
   checklist: 5,
   newscard: 4.5,
+  photo: 4,
   outro: 4,
 };
 

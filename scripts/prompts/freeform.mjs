@@ -118,7 +118,7 @@ export const fmtNews = (newsItems = []) =>
     .join("\n\n");
 
 export const FREE_PRIMITIVES = `
-## BỘ CẢNH (17 loại — "canvas" để tự vẽ, còn lại dựng sẵn)
+## BỘ CẢNH (18 loại — "canvas" để tự vẽ, còn lại dựng sẵn)
 
 Phong cách hình: bản tin cho doanh nghiệp, tối giản hiện đại — nền trắng cho cả video,
 chữ đen rất to, MỘT màu nhấn cam, thẻ xám nhạt bo góc, không viền. Không gradient.
@@ -132,10 +132,13 @@ huy hiệu tròn (vd 💰 doanh thu, 🏭 sản xuất, 📈 tăng trưởng, �
 ⚖️ pháp lý, 🏦 ngân hàng, 🤖 AI, 🔒 bảo mật). Chọn emoji nghiêm túc, tránh mặt cười/meme.
 Bỏ trống thì hệ thống tự chọn theo loại cảnh.
 
-ẢNH THẬT: bài nào trong danh sách tin ghi "CÓ ẢNH" thì cảnh "cover", "headline", "newscard"
-được thêm "photo": N (N = số thứ tự [N] của bài đó) để hiện ảnh bìa bài báo, kèm nhãn nguồn.
+ẢNH THẬT: bài nào trong danh sách tin ghi "CÓ ẢNH" thì cảnh "cover", "headline", "newscard",
+"quote", "photo" được thêm "photo": N (N = số thứ tự [N] của bài đó) để hiện ảnh bìa bài báo,
+kèm nhãn nguồn.
 - Chỉ dùng ảnh của bài ĐANG KỂ (đúng sự kiện, đúng công ty). Không lấy ảnh bài khác cho đẹp.
-- 1–3 cảnh có ảnh mỗi video; nên có ở cover. Không đặt "photo" cho bài không ghi "CÓ ẢNH".
+- 2–3 cảnh có ảnh mỗi video khi có bài "CÓ ẢNH"; nên có ở cover + một cảnh "photo" giữa video.
+  Mỗi bài chỉ có 1 ảnh: hai cảnh dùng cùng N sẽ lặp ảnh, nên ưu tiên ảnh của các bài KHÁC NHAU
+  cùng nói về sự kiện này. Không đặt "photo" cho bài không ghi "CÓ ẢNH".
 - Cảnh có ảnh thì chữ phải ngắn hơn (title cover ≤ 7 từ, text headline ≤ 8 từ).
 
 ${renderMinimums()}
@@ -243,6 +246,12 @@ ${renderMinimums()}
   "headline":"Apple đàm phán mua startup AI 6 tỷ USD",
   "highlightWords":["6 tỷ USD"],
   "excerpt":"Thương vụ sẽ là lớn nhất lịch sử Apple." }
+
+### 7h. photo — ẢNH THẬT chiếm nửa khung + chú thích. CHỈ khi có bài "CÓ ẢNH".
+{ "type":"photo", "seconds":4, "photo":2,
+  "kicker":"TẠI SỰ KIỆN",                 // optional, 1-3 từ
+  "caption":"Gemini Titanium chỉ mở cho đối tác",   // 4-8 từ, nói điều ảnh cho thấy
+  "highlightWords":["đối tác"] }
 
 ### 8. outro — bắt buộc là cảnh CUỐI
 { "type":"outro", "seconds":5,

@@ -29,6 +29,7 @@ export const PRIMITIVE_MENU = `- cover    : mở đầu, một câu hook chữ c
 - kpis     : 2-4 ô chỉ số nhanh có emoji
 - checklist: 2-5 ý cần biết, có ✓ / ✕
 - newscard : trích bài báo (nguồn, tiêu đề, đoạn trích)
+- photo    : ẢNH THẬT của bài (chỉ bài "CÓ ẢNH") + chú thích ngắn
 - canvas   : TỰ VẼ bằng toạ độ (text, rect, circle, line, polygon, path) trên khung 900x1200
 - outro    : kết, logo + kêu gọi theo dõi`;
 
