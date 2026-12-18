@@ -20,8 +20,8 @@ import { fileURLToPath } from "node:url";
 import axios from "axios";
 import "dotenv/config";
 import { GoogleGenerativeAI } from "@google/generative-ai";
-import { buildFreeformPrompt, VISUAL_DIRECTIONS } from "./prompts/freeform.mjs";
-import { buildBrainstormPrompt, buildScriptPrompt } from "./prompts/brainstorm.mjs";
+import { buildEditorPrompt, buildScriptPrompt, OUTRO_VOICE } from "./prompts/freeform.mjs";
+import { lintScript } from "./lint.mjs";
 import { minSceneSeconds } from "../src/library/catalog.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -30,6 +30,7 @@ const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 const PYTHON_BIN = process.env.PYTHON_BIN || "python";
 // Khớp SLOTS trong worker/src/index.js (T2/T4/T6 20:00). Đổi lịch thì đổi cả dòng này.
 const OUTRO_SUB = "Tin công nghệ mới mỗi Thứ 2 · 4 · 6";
+const OUTRO_TYPES = ["endcard", "outro", "brandendcard"];
 
 const args = process.argv.slice(2);
 const mode = args[0] || "render";
@@ -182,7 +183,7 @@ async function attachPhotos(script, news) {
   console.log(`🖼️ Gắn ${made} ảnh minh hoạ`);
 }
 
-// ─── Gemini: brainstorm -> chọn -> viết kịch bản ────────────────────────────
+// ─── Gemini: biên tập (chọn tin + brief) -> biên kịch (+ soát lỗi) ──────────
 /**
  * Danh sách model KHÔNG hardcode cứng.
  * Bài học 2026-10-18: "gemini-2.5-flash" và "gemini-2.0-flash" trả 404
@@ -263,123 +264,61 @@ async function callGemini(prompt, label) {
   );
 }
 
-/** BƯỚC 1 — nghĩ ra 5 phương án dựng hình, chưa viết kịch bản. */
-async function brainstormConcepts(newsItems, banned, recentTypes) {
-  const out = await callGemini(
-    buildBrainstormPrompt(newsItems, banned, recentTypes),
-    "brainstorm"
-  );
-
-  const concepts = Array.isArray(out.concepts) ? out.concepts : [];
-  if (concepts.length < 4) {
-    throw new Error(`Brainstorm chỉ ra ${concepts.length} phương án (cần ≥4)`);
-  }
-
-  const spines = concepts.map((c) => (c.spine || []).join(","));
-  const distinct = new Set(spines).size;
-  if (distinct < 4) {
-    console.warn(
-      `⚠️ 5 phương án nhưng chỉ có ${distinct} bộ xương khác nhau — brainstorm hơi trùng.`
-    );
-  }
-
-  const usesCanvas = concepts.filter((c) => (c.spine || []).includes("canvas")).length;
-  if (usesCanvas < 2) {
-    console.warn(`⚠️ Chỉ ${usesCanvas} phương án dùng canvas (nên có ≥2).`);
-  }
-
-  console.log(`💡 Brainstorm: ${concepts.length} phương án · ${distinct} bộ xương khác nhau`);
-  if (out.keyFact) console.log(`   Điều phải nhớ: ${out.keyFact}`);
-  for (const c of concepts) {
-    console.log(`   ${c.id}. ${c.label} — ${(c.spine || []).join(" > ")}`);
-    console.log(`      ${c.angle}`);
-  }
-  return out;
+/** BƯỚC 1 — biên tập: chọn một tin, rút sự thật nguyên văn, hook, dàn ý. */
+async function editBrief(news, banned) {
+  const brief = await callGemini(buildEditorPrompt(news, banned), "biên tập");
+  if (!news[brief.pick - 1]) throw new Error(`Biên tập chọn bài [${brief.pick}] không tồn tại`);
+  if (!(brief.facts || []).length || !(brief.beats || []).length) throw new Error("Brief thiếu facts/beats");
+  const main = news[brief.pick - 1];
+  console.log(`🗞️ Chọn [${brief.pick}] ${main.title} (${main.source})${main.hot ? ` · 🔥 ${main.hot}` : ""}`);
+  console.log(`   Vì sao: ${brief.whyPicked}`);
+  console.log(`   Hook: ${brief.hook}`);
+  brief.beats.forEach((b, i) => console.log(`   ${i + 1}. ${b.idea} → ${b.scene}`));
+  return brief;
 }
 
-/** BƯỚC 2 — chấm điểm, chọn phương án, rồi viết kịch bản đầy đủ. */
-async function writeScript(newsItems, brainstorm, recentTypes) {
-  const script = await callGemini(
-    buildScriptPrompt(newsItems, brainstorm, recentTypes),
-    "kịch bản"
-  );
-
-  if (!Array.isArray(script.scenes) || !script.scenes.length) {
-    throw new Error("JSON không có scenes");
+/** BƯỚC 2 — biên kịch; lint lỗi thì viết lại kèm danh sách lỗi (tối đa 3 lần), lần cuối vẫn lỗi thì dùng bản ít lỗi nhất. */
+async function writeScript(brief, news, recentTypes) {
+  const sources = [brief.pick, ...(brief.related || [])]
+    .filter((n, i, a) => news[n - 1] && a.indexOf(n) === i)
+    .map((n) => ({ ...news[n - 1], _n: n }));
+  let best = null;
+  let problems = [];
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    const script = await callGemini(buildScriptPrompt(brief, sources, { recentTypes, problems }), `kịch bản ${attempt}/3`);
+    script.scenes = (Array.isArray(script.scenes) ? script.scenes : []).filter((s) => !OUTRO_TYPES.includes(s.type));
+    problems = lintScript(script, sources);
+    const chars = script.scenes.reduce((n, s) => n + String(s.voiceover || "").trim().length, 0);
+    console.log(`✍️ ${script.scenes.map((s) => s.type).join(" > ")} · ${chars} ký tự lời · ${problems.length} lỗi`);
+    problems.forEach((p) => console.warn(`   ✗ ${p}`));
+    if (!best || problems.length < best.problems.length) best = { script, problems };
+    if (!problems.length) break;
   }
-
-  script.metadata = script.metadata || {};
-  script.brainstorm = brainstorm;
-  script.decision = script.decision || {};
-
-  const d = script.decision;
-  const chosen = brainstorm.concepts.find((c) => c.id === d.chosen);
-  console.log(
-    `🎯 Chọn phương án ${d.chosen}${chosen ? ` — ${chosen.label}` : ""}${
-      Array.isArray(d.merged) && d.merged.length > 1 ? ` (lai ${d.merged.join("+")})` : ""
-    }`
-  );
-  if (Array.isArray(d.scores)) {
-    for (const s of d.scores) {
-      const c = brainstorm.concepts.find((x) => x.id === s.id);
-      const mark = s.id === d.chosen ? " ←" : "";
-      console.log(
-        `   ${s.id}. ${(c?.label || "?").padEnd(14)} ` +
-          `hợp ${s.dungHop} · rõ ${s.roRang} · mới ${s.moi} · khả thi ${s.khaThi} = ${s.total}${mark}`
-      );
-    }
-  }
-  if (d.why) console.log(`   Vì sao: ${d.why}`);
-
-  script.metadata.concept = script.metadata.concept || chosen?.label || "";
-  console.log(`✅ ${script.scenes.length} cảnh · ${script.metadata?.topic || ""}`);
-  console.log(`   ${script.scenes.map((s) => s.type).join(" > ")}`);
-
-  const tally = script.scenes.reduce((m, s) => ((m[s.type] = (m[s.type] || 0) + 1), m), {});
-  const overused = Object.entries(tally).filter(([t, n]) => n >= 3 && t !== "canvas");
-  if (overused.length) {
-    console.warn(
-      `⚠️ Lặp cảnh trong cùng video: ${overused
-        .map(([t, n]) => `${t}×${n}`)
-        .join(", ")} — sẽ trông đơn điệu.`
-    );
-  }
-  if (!tally.canvas) {
-    console.warn("⚠️ Không có cảnh canvas nào — video sẽ không có hình tự bố cục.");
-  }
+  const { script } = best;
+  if (missingVoice(script).length) throw new Error(`Cảnh ${missingVoice(script).join(", ")} thiếu voiceover sau 3 lần viết`);
+  if (best.problems.length) console.warn(`⚠️ Dùng bản còn ${best.problems.length} lỗi nhẹ (đã thử 3 lần).`);
+  script.metadata = {
+    topic: brief.topic,
+    storyKey: brief.storyKey,
+    category: brief.category,
+    hashtags: brief.hashtags,
+    concept: brief.kind,
+  };
+  script.brief = brief;
+  addOutro(script, true);
   const bumped = enforceMinimums(script);
-  if (bumped.length) {
-    console.warn(`⏱️ Nâng thời lượng tối thiểu: ${bumped.join(" · ")}`);
-  }
+  if (bumped.length) console.log(`⏱️ Sàn thời lượng: ${bumped.join(" · ")}`);
   return script;
 }
 
-/** Đường thủ công: ép một hướng cố định bằng --direction (bỏ qua brainstorm). */
-async function writeScriptForced(newsItems, banned, recentTypes, dirKey) {
-  const direction = VISUAL_DIRECTIONS.find((d) => d.key === dirKey);
-  if (!direction) {
-    throw new Error(
-      `Không có hướng "${dirKey}". Chọn: ${VISUAL_DIRECTIONS.map((d) => d.key).join(", ")}`
-    );
+/** Cảnh kết logo do code đặt (dòng phụ khớp lịch worker). replace: bỏ outro AI viết, dùng lời đọc cố định. */
+function addOutro(script, replace = false) {
+  const scenes = (script.scenes = script.scenes || []);
+  if (replace || !OUTRO_TYPES.includes(String(scenes.at(-1)?.type).toLowerCase())) {
+    if (replace) script.scenes = scenes.filter((s) => !OUTRO_TYPES.includes(s.type));
+    script.scenes.push({ type: "outro", seconds: 4, cta: "Theo dõi Nexo Studio", contact: "nexostudio.vn", voiceover: OUTRO_VOICE });
   }
-  console.log(`🎨 Ép hướng: ${direction.name} (${direction.key})`);
-
-  const script = await callGemini(
-    buildFreeformPrompt(newsItems, banned, { direction, recentTypes }),
-    "kịch bản (ép hướng)"
-  );
-  if (!Array.isArray(script.scenes) || !script.scenes.length) {
-    throw new Error("JSON không có scenes");
-  }
-  script.metadata = script.metadata || {};
-  script.metadata.concept = direction.name;
-  console.log(`✅ ${script.scenes.length} cảnh · ${script.metadata?.topic || ""}`);
-  console.log(`   ${script.scenes.map((s) => s.type).join(" > ")}`);
-  const bumped = enforceMinimums(script);
-  if (bumped.length) {
-    console.warn(`⏱️ Nâng thời lượng tối thiểu: ${bumped.join(" · ")}`);
-  }
-  return script;
+  script.scenes.at(-1).sub = OUTRO_SUB;
 }
 
 // ─── Voice: edge-tts cho từng cảnh + word boundary để karaoke ───────────────
@@ -570,24 +509,11 @@ function render(scriptPath, outPath) {
   const script = JSON.parse(fs.readFileSync(abs, "utf8"));
   // Remotion đọc lại JSON từ đĩa (--props), nên ép sàn xong phải GHI LẠI mới ăn.
   const bumped = enforceMinimums(script);
-  // Cảnh cuối LUÔN là logo + kêu theo dõi — AI quên thì tự thêm.
+  // Cảnh cuối LUÔN là logo + dòng lịch đăng (kịch bản cũ / viết tay thiếu thì tự thêm).
   script.brand = script.brand || "NEXO STUDIO";
-  const last = (script.scenes || [])[(script.scenes || []).length - 1];
-  if (!last || !["endcard", "outro", "brandendcard"].includes(String(last.type).toLowerCase())) {
-    script.scenes.push({
-      type: "outro",
-      seconds: 4.5,
-      cta: "Theo dõi để không bỏ lỡ tin công nghệ",
-      contact: "nexostudio.vn",
-    });
-    bumped.push("+outro (tự thêm cảnh kết logo)");
-  }
-  // Dòng phụ cảnh cuối do code đặt (khớp lịch worker T2/T4/T6), AI hay viết sai "mỗi ngày".
-  const end = script.scenes[script.scenes.length - 1];
-  if (end.sub !== OUTRO_SUB) {
-    end.sub = OUTRO_SUB;
-    bumped.push("sub outro theo lịch");
-  }
+  const before = JSON.stringify(script.scenes);
+  addOutro(script);
+  if (JSON.stringify(script.scenes) !== before) bumped.push("cảnh kết");
   if (bumped.length) {
     fs.writeFileSync(abs, JSON.stringify(script, null, 2), "utf8");
     console.warn(`⏱️ Nâng thời lượng tối thiểu: ${bumped.join(" · ")} (đã ghi lại ${scriptPath})`);
@@ -643,39 +569,14 @@ const save = (script, file = "out/freeform-script.json") => {
 
     const banned = envList("RECENT_TOPICS");
     const recentTypes = envList("RECENT_TYPES");
-    const forced = flag("direction", "").trim().toUpperCase();
-
-    // Đường mặc định: AI tự nghĩ 5 phương án -> chấm điểm -> chọn -> viết.
-    // --direction: ép một hướng cố định, bỏ qua brainstorm.
-    const bs = forced ? null : await brainstormConcepts(news, banned, recentTypes);
-    let script;
-    // Gemini đôi khi quên "voiceover" ở vài cảnh -> cảnh câm, không phụ đề (run 50213331463).
-    for (let attempt = 1; ; attempt++) {
-      script = forced
-        ? await writeScriptForced(news, banned, recentTypes, forced)
-        : await writeScript(news, bs, recentTypes);
-      const mute = missingVoice(script);
-      if (!mute.length) break;
-      if (attempt >= 3) throw new Error(`Cảnh ${mute.join(", ")} vẫn thiếu voiceover sau 3 lần viết`);
-      console.warn(`⚠️ Cảnh ${mute.join(", ")} thiếu voiceover — viết lại kịch bản (${attempt + 1}/3)`);
-    }
+    const script = await writeScript(await editBrief(news, banned), news, recentTypes);
     await attachPhotos(script, news);
     await addVoice(script);
     const jsonPath = save(script, flag("json", "out/freeform-script.json"));
 
-    const total = (script.scenes || []).reduce((n, s) => n + (s.seconds || 4), 0);
-    const words = (script.scenes || []).reduce(
-      (n, s) => n + String(s.voiceover || "").trim().split(/\s+/).filter(Boolean).length,
-      0
-    );
-    console.log(
-      `📊 Tổng thời lượng: ${total.toFixed(1)}s · ${script.scenes.length} cảnh · ${words} từ`
-    );
-    if (total > 56) {
-      console.warn(
-        `⚠️ Video ${total.toFixed(1)}s — vượt trần 55s (${words} từ). Giảm lời thoại hoặc bớt cảnh.`
-      );
-    }
+    const total = script.scenes.reduce((n, s) => n + (s.seconds || 4), 0);
+    const chars = script.scenes.reduce((n, s) => n + String(s.voiceover || "").trim().length, 0);
+    console.log(`📊 Tổng thời lượng: ${total.toFixed(1)}s · ${script.scenes.length} cảnh · ${chars} ký tự lời (cả câu kết)`);
 
     if (args.includes("--dry-run")) {
       console.log("🧪 Dry run — không render, không đăng.");

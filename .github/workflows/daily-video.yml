@@ -62,7 +62,7 @@ jobs:
           python -m pip install --upgrade "edge-tts==7.4.2"
 
       # Nạp chủ đề ~15 video gần nhất để không lặp tin
-      # + chuỗi primitive của 6 video trước để AI brainstorm không lặp lại ngữ pháp cũ
+      # + chuỗi cảnh của 6 video trước để biên kịch đổi cách dựng
       - name: Load recent topics
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

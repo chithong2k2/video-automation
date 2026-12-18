@@ -1,14 +1,17 @@
 # Hai loại prompt, hai cách chạy — đừng lẫn
 
-## 1. `freeform.mjs` — chạy trong pipeline, tự động, miễn phí
+## 1. `freeform.mjs` + `scenes.mjs` — chạy trong pipeline, tự động
 
-Prompt này xuất ra **JSON** (danh sách cảnh + dữ liệu). Một lần gọi Gemini, ~5 giây.
+Prompt xuất ra **JSON**. Hai lần gọi Gemini:
 
 ```
-Exa tìm tin → Gemini sinh JSON → Remotion render → đăng bài
+Tin (Exa + Hacker News + GitHub) → BIÊN TẬP: chọn 1 tin, brief (sự thật nguyên văn, hook, dàn ý)
+  → BIÊN KỊCH: 4–5 cảnh, lời ≤ VOICE_BUDGET ký tự → scripts/lint.mjs soát (sai thì viết lại, ≤ 3 lần)
+  → code thêm cảnh kết → giọng đọc → Remotion render → đăng bài
 ```
 
-Dùng cho cron 6 video/ngày. Không cần người, không cần build.
+`scenes.mjs` = danh mục cảnh (hợp đồng dữ liệu với `src/News/scenes.tsx`). Test soát: `node --test scripts/lint.test.mjs`.
+Dùng cho lịch T2/T4/T6. Không cần người, không cần build.
 Chạy: `npm run freeform:live`
 
 ## 2. `autonomous-motion-designer.md` — chạy bằng agent, không chạy bằng API
