@@ -76,6 +76,8 @@ riêng cho tin này, rồi xem hộp màu có đủ đồ hay không.${fmtRecent
    đặt cạnh nhau; một quá trình thì phải cho thấy thứ tự; một cú sốc thì phải cho
    thấy khoảng cách trước-sau.
 7. Không bịa số. Chỉ dùng con số có trong tin.
+8. Bài bạn định kể (hoặc bài khác cùng sự kiện) ghi "CÓ ẢNH" thì MỌI spine phải có ít nhất
+   1 cảnh "photo" — ảnh thật cho người xem thấy sự kiện là có thật, đồ hoạ không thay được.
 
 ## ĐỊNH DẠNG ĐẦU RA
 
@@ -150,6 +152,7 @@ ${FREE_PRIMITIVES}
 3. Tổng thời lượng 35-45 giây là chuẩn; được phép tới 55 giây nếu cần đủ đất diễn đạt.
 4. Bám đúng bộ xương cảnh của phương án đã chọn. Không lặp một loại cảnh quá 2 lần
    trong cùng video. Tuyệt đối không dùng 3 cảnh "bars" liên tiếp.
+   Ngoại lệ: được CHÈN thêm cảnh "photo" ngoài bộ xương nếu tin có bài "CÓ ẢNH" — xem luật ẢNH THẬT.
 5. Mỗi video PHẢI có ÍT NHẤT 1 cảnh "canvas" — chỗ duy nhất bạn tự đặt toạ độ.
 6. Chỉ dùng primitive có trong danh sách. Không bịa type mới.
 7. "accent" phải là một từ CÓ THẬT trong "title", nguyên văn.
