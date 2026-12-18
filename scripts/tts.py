@@ -113,7 +113,8 @@ async def main():
             final_words = elevenlabs_tts(text, output_file, api_key)
             print(f"ElevenLabs OK ({len(text)} ky tu)")
         except Exception as e:  # hết credit / lỗi mạng -> edge-tts
-            print(f"ElevenLabs loi ({e}) -> chuyen sang edge-tts")
+            body = e.read().decode("utf-8", "replace")[:300] if hasattr(e, "read") else ""
+            print(f"ElevenLabs loi ({e}) {body} -> chuyen sang edge-tts")
     if not final_words:
         final_words = await edge_tts_words(text, output_file)
 
