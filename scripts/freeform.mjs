@@ -20,7 +20,7 @@ import { fileURLToPath } from "node:url";
 import axios from "axios";
 import "dotenv/config";
 import { GoogleGenerativeAI } from "@google/generative-ai";
-import { buildEditorPrompt, buildScriptPrompt, OUTRO_VOICE } from "./prompts/freeform.mjs";
+import { buildEditorPrompt, buildScriptPrompt, outroVoice, MOTIONS } from "./prompts/freeform.mjs";
 import { lintScript } from "./lint.mjs";
 import { minSceneSeconds } from "../src/library/catalog.mjs";
 
@@ -265,8 +265,13 @@ async function callGemini(prompt, label) {
 }
 
 /** BƯỚC 1 — biên tập: chọn một tin, rút sự thật nguyên văn, hook, dàn ý. */
-async function editBrief(news, banned) {
-  const brief = await callGemini(buildEditorPrompt(news, banned), "biên tập");
+async function editBrief(news, banned, recentTypes) {
+  const brief = await callGemini(buildEditorPrompt(news, banned, recentTypes), "biên tập");
+  // Phong cách chuyển động: khoá sai hoặc trùng video gần nhất -> lấy khoá kế tiếp chưa dùng.
+  const keys = Object.keys(MOTIONS);
+  const last = String(recentTypes[0] || "").split(" | ")[0];
+  brief.motion = String(brief.motion || "").toUpperCase();
+  if (!keys.includes(brief.motion) || brief.motion === last) brief.motion = keys[(keys.indexOf(last) + 1) % keys.length];
   if (!news[brief.pick - 1]) throw new Error(`Biên tập chọn bài [${brief.pick}] không tồn tại`);
   if (!(brief.facts || []).length || !(brief.beats || []).length) throw new Error("Brief thiếu facts/beats");
   const main = news[brief.pick - 1];
@@ -274,6 +279,7 @@ async function editBrief(news, banned) {
   console.log(`   Vì sao: ${brief.whyPicked}`);
   console.log(`   Hook: ${brief.hook}`);
   brief.beats.forEach((b, i) => console.log(`   ${i + 1}. ${b.idea} → ${b.scene}`));
+  console.log(`   Chốt: ${brief.takeaway}\n   Hỏi: ${brief.question}\n   Motion: ${brief.motion}`);
   return brief;
 }
 
@@ -305,18 +311,29 @@ async function writeScript(brief, news, recentTypes) {
     concept: brief.kind,
   };
   script.brief = brief;
-  addOutro(script, true);
+  script.motion = brief.motion;
+  addOutro(script, brief.question || "");
   const bumped = enforceMinimums(script);
   if (bumped.length) console.log(`⏱️ Sàn thời lượng: ${bumped.join(" · ")}`);
   return script;
 }
 
-/** Cảnh kết logo do code đặt (dòng phụ khớp lịch worker). replace: bỏ outro AI viết, dùng lời đọc cố định. */
-function addOutro(script, replace = false) {
+/**
+ * Cảnh kết logo do code đặt: hỏi người xem câu hỏi của biên tập + kêu bình luận / theo dõi, dòng phụ khớp lịch worker.
+ * question (chuỗi, kể cả rỗng) = chạy live: bỏ outro AI viết, đặt cảnh kết mới. Không truyền = render lại: chỉ thêm nếu thiếu.
+ */
+function addOutro(script, question) {
+  const live = question !== undefined;
   const scenes = (script.scenes = script.scenes || []);
-  if (replace || !OUTRO_TYPES.includes(String(scenes.at(-1)?.type).toLowerCase())) {
-    if (replace) script.scenes = scenes.filter((s) => !OUTRO_TYPES.includes(s.type));
-    script.scenes.push({ type: "outro", seconds: 4, cta: "Theo dõi Nexo Studio", contact: "nexostudio.vn", voiceover: OUTRO_VOICE });
+  if (live || !OUTRO_TYPES.includes(String(scenes.at(-1)?.type).toLowerCase())) {
+    if (live) script.scenes = scenes.filter((s) => !OUTRO_TYPES.includes(s.type));
+    script.scenes.push({
+      type: "outro",
+      seconds: 5,
+      cta: question || "Theo dõi Nexo Studio",
+      contact: "nexostudio.vn",
+      voiceover: outroVoice(question),
+    });
   }
   script.scenes.at(-1).sub = OUTRO_SUB;
 }
@@ -419,7 +436,8 @@ async function addVoice(script) {
     scenes[i].seconds = Math.max(
       minSceneSeconds(scenes[i].type),
       Number(scenes[i].seconds) || 4,
-      Number((dur + (i === scenes.length - 1 ? 0.6 : 0.3)).toFixed(2))
+      // Cảnh cuối giữ thêm 1,8s sau lời đọc để video không bị cắt cụt.
+      Number((dur + (i === scenes.length - 1 ? 1.8 : 0.3)).toFixed(2))
     );
     console.log(`→ ${dur.toFixed(2)}s, ${words.length} từ`);
     made++;
@@ -449,7 +467,7 @@ function uploadToRelease(videoPath, script) {
   const notes = [
     `TOPIC: ${topic} :: ${storyKey}`,
     `CONCEPT: ${dirKey}`,
-    `TYPES: ${types}`,
+    `TYPES: ${script.motion || "?"} | ${types}`, // workflow đọc lại -> RECENT_TYPES (motion video trước)
     `Automated daily video`,
   ].join("\n");
 
@@ -569,7 +587,7 @@ const save = (script, file = "out/freeform-script.json") => {
 
     const banned = envList("RECENT_TOPICS");
     const recentTypes = envList("RECENT_TYPES");
-    const script = await writeScript(await editBrief(news, banned), news, recentTypes);
+    const script = await writeScript(await editBrief(news, banned, recentTypes), news, recentTypes);
     await attachPhotos(script, news);
     await addVoice(script);
     const jsonPath = save(script, flag("json", "out/freeform-script.json"));

@@ -43,7 +43,8 @@ const screenNumbers = (s) => {
 export function lintScript(script, sources) {
   const scenes = script.scenes || [];
   const p = [];
-  if (scenes.length < 4 || scenes.length > 5) p.push(`Cần 4–5 cảnh, đang có ${scenes.length}.`);
+  if (scenes.length < 6 || scenes.length > 9) p.push(`Cần 7–8 cảnh (mở đầu + các nhịp + chốt), đang có ${scenes.length}.`);
+  scenes.forEach((s, i) => i && s.type === scenes[i - 1].type && p.push(`Cảnh ${i} và ${i + 1} cùng loại "${s.type}" — đổi một cảnh.`));
   if (scenes[0]?.type !== "cover") p.push(`Cảnh 1 phải là "cover", đang là "${scenes[0]?.type}".`);
 
   const count = {};
@@ -68,5 +69,7 @@ export function lintScript(script, sources) {
   for (const [t, n] of Object.entries(count)) if (n > 2) p.push(`Loại "${t}" lặp ${n} lần (tối đa 2).`);
   if (chars > VOICE_BUDGET)
     p.push(`Tổng voiceover ${chars} ký tự, vượt ngân sách ${VOICE_BUDGET} — cắt bớt ${chars - VOICE_BUDGET} ký tự.`);
+  if (chars < VOICE_BUDGET - 160)
+    p.push(`Tổng voiceover chỉ ${chars} ký tự — quá ngắn, người xem không đọng lại gì. Viết đủ ${VOICE_BUDGET - 120}–${VOICE_BUDGET}.`);
   return p;
 }
