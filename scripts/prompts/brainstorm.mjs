@@ -11,7 +11,7 @@
  * Bước 1: buildBrainstormPrompt -> 5 phương án khác nhau về bản chất
  * Bước 2: buildScriptPrompt    -> chấm điểm, chọn, rồi viết kịch bản
  */
-import { FREE_PRIMITIVES } from "./freeform.mjs";
+import { FREE_PRIMITIVES, fmtNews } from "./freeform.mjs";
 
 /** Menu rút gọn — chỉ để model biết cái gì dựng được, KHÔNG phải danh sách để chọn. */
 export const PRIMITIVE_MENU = `- cover    : mở đầu, một câu hook chữ cực to
@@ -31,16 +31,6 @@ export const PRIMITIVE_MENU = `- cover    : mở đầu, một câu hook chữ c
 - newscard : trích bài báo (nguồn, tiêu đề, đoạn trích)
 - canvas   : TỰ VẼ bằng toạ độ (text, rect, circle, line, polygon, path) trên khung 900x1200
 - outro    : kết, logo + kêu gọi theo dõi`;
-
-const fmtNews = (newsItems) =>
-  newsItems
-    .map(
-      (n, i) =>
-        `[${i + 1}] ${n.title}\n    Nguồn: ${n.source || n.url || "?"} · ${
-          n.publishedDate || "?"
-        }\n    ${String(n.text || "").slice(0, 700)}`
-    )
-    .join("\n\n");
 
 const fmtRecent = (recentTypes) =>
   recentTypes.length

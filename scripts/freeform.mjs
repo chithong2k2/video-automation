@@ -52,13 +52,55 @@ async function fetchNews(query) {
     },
     { headers: { "x-api-key": EXA_API_KEY, "Content-Type": "application/json" } }
   );
-  return (data.results || []).map((r) => ({
+  const items = (data.results || []).map((r) => ({
     title: r.title,
     text: r.text,
     url: r.url,
     source: new URL(r.url).hostname.replace(/^www\./, ""),
     publishedDate: (r.publishedDate || "").slice(0, 10),
+    image: r.image || "", // ảnh bìa bài (og:image), không phải bài nào cũng có
   }));
+  console.log(`🖼️ ${items.filter((n) => n.image).length}/${items.length} bài có ảnh bìa`);
+  return items;
+}
+
+// ─── Ảnh minh hoạ: tải ảnh bìa bài báo về public/ trước khi render ──────────
+const PHOTO_DIR = path.join(ROOT, "public", "photos");
+const PHOTO_TYPES = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+
+/**
+ * Cảnh có "photo": N (số thứ tự bài [N]) -> tải ảnh bìa bài đó, thay bằng đường dẫn
+ * trong public/ + "photoCredit". Tải lỗi / ảnh quá nhỏ (logo, ảnh giữ chỗ) thì bỏ ảnh,
+ * cảnh vẫn dựng bình thường với emoji. Render không bao giờ phải gọi mạng.
+ */
+async function attachPhotos(script, news) {
+  fs.rmSync(PHOTO_DIR, { recursive: true, force: true });
+  let made = 0;
+  for (const [i, s] of (script.scenes || []).entries()) {
+    if (s.photo == null) continue;
+    const item = news[Number(s.photo) - 1];
+    delete s.photo;
+    if (!item?.image) continue;
+    try {
+      const res = await axios.get(item.image, {
+        responseType: "arraybuffer",
+        timeout: 15000,
+        maxContentLength: 8e6,
+        headers: { "User-Agent": "Mozilla/5.0" },
+      });
+      const ext = PHOTO_TYPES[String(res.headers["content-type"]).split(";")[0].trim()];
+      if (!ext || res.data.byteLength < 15000) throw new Error(`bỏ (${res.headers["content-type"]}, ${res.data.byteLength}B)`);
+      fs.mkdirSync(PHOTO_DIR, { recursive: true });
+      const name = `s${String(i + 1).padStart(2, "0")}.${ext}`;
+      fs.writeFileSync(path.join(PHOTO_DIR, name), Buffer.from(res.data));
+      s.photo = `photos/${name}`;
+      s.photoCredit = item.source;
+      made++;
+    } catch (e) {
+      console.warn(`   ⚠️ Ảnh cảnh ${i + 1} (${item.source}): ${e.message}`);
+    }
+  }
+  console.log(`🖼️ Gắn ${made} ảnh minh hoạ`);
 }
 
 // ─── Gemini: brainstorm -> chọn -> viết kịch bản ────────────────────────────
@@ -526,6 +568,7 @@ const save = (script, file = "out/freeform-script.json") => {
       const bs = await brainstormConcepts(news, banned, recentTypes);
       script = await writeScript(news, bs, recentTypes);
     }
+    await attachPhotos(script, news);
     await addVoice(script);
     const jsonPath = save(script, flag("json", "out/freeform-script.json"));
 

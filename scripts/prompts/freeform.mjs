@@ -106,6 +106,17 @@ ${dir.brief}
   trong cùng video — 3 cảnh "grid" liền nhau là lỗi.${avoid}${recent}`;
 };
 
+/** Danh sách tin cho prompt; "CÓ ẢNH" = bài có ảnh bìa, cảnh dùng được "photo": N. */
+export const fmtNews = (newsItems = []) =>
+  newsItems
+    .map(
+      (n, i) =>
+        `[${i + 1}] ${n.title}\n    Nguồn: ${n.source || n.url || "?"} · ${n.publishedDate || "?"}${
+          n.image ? " · CÓ ẢNH" : ""
+        }\n    ${String(n.text || "").slice(0, 700)}`
+    )
+    .join("\n\n");
+
 export const FREE_PRIMITIVES = `
 ## BỘ CẢNH (17 loại — "canvas" để tự vẽ, còn lại dựng sẵn)
 
@@ -120,6 +131,12 @@ Mỗi cảnh NÊN có "emoji": MỘT emoji minh hoạ đúng nội dung cảnh, 
 huy hiệu tròn (vd 💰 doanh thu, 🏭 sản xuất, 📈 tăng trưởng, 📉 sụt giảm, 🤝 hợp tác,
 ⚖️ pháp lý, 🏦 ngân hàng, 🤖 AI, 🔒 bảo mật). Chọn emoji nghiêm túc, tránh mặt cười/meme.
 Bỏ trống thì hệ thống tự chọn theo loại cảnh.
+
+ẢNH THẬT: bài nào trong danh sách tin ghi "CÓ ẢNH" thì cảnh "cover", "headline", "newscard"
+được thêm "photo": N (N = số thứ tự [N] của bài đó) để hiện ảnh bìa bài báo, kèm nhãn nguồn.
+- Chỉ dùng ảnh của bài ĐANG KỂ (đúng sự kiện, đúng công ty). Không lấy ảnh bài khác cho đẹp.
+- 1–3 cảnh có ảnh mỗi video; nên có ở cover. Không đặt "photo" cho bài không ghi "CÓ ẢNH".
+- Cảnh có ảnh thì chữ phải ngắn hơn (title cover ≤ 7 từ, text headline ≤ 8 từ).
 
 ${renderMinimums()}
 
@@ -325,14 +342,7 @@ Ví dụ một cảnh có đủ:
 export const buildFreeformPrompt = (newsItems = [], bannedExtra = [], opts = {}) => {
   const { direction = null, recentTypes = [] } = opts;
 
-  const news = newsItems
-    .map(
-      (n, i) =>
-        `[${i + 1}] ${n.title}\n    Nguồn: ${n.source || n.url || "?"} · ${
-          n.publishedDate || "?"
-        }\n    ${String(n.text || "").slice(0, 700)}`
-    )
-    .join("\n\n");
+  const news = fmtNews(newsItems);
 
   const banned = bannedExtra.length
     ? `\n\n## CHỦ ĐỀ ĐÃ LÀM (TUYỆT ĐỐI KHÔNG LẶP LẠI)\n${bannedExtra

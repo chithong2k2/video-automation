@@ -275,6 +275,22 @@ const Note: React.FC<{ text?: string; at: number; rot?: number }> = ({ text, at,
   );
 };
 
+/** Ảnh minh hoạ (ảnh bìa bài báo, đã tải vào public/): khung bo góc, zoom chậm, nhãn nguồn ảnh. */
+const Photo: React.FC<{ s: S; height: number; at?: number }> = ({ s, height, at = 6 }) => {
+  const frame = useCurrentFrame();
+  if (!s.photo) return null;
+  return (
+    <div style={{ position: "relative", height, borderRadius: 28, overflow: "hidden", backgroundColor: CARD, flexShrink: 0, ...pop(frame, at, 0, 14) }}>
+      <Img src={staticFile(str(s.photo))} style={{ width: "100%", height: "100%", objectFit: "cover", scale: `${1 + 0.0008 * frame}` }} />
+      {s.photoCredit ? (
+        <div style={{ position: "absolute", right: 16, bottom: 16, backgroundColor: "rgba(9,9,11,0.72)", color: WHITE, borderRadius: 10, padding: "4px 14px", fontFamily: BODY, fontSize: 22, fontWeight: 700 }}>
+          Ảnh: {s.photoCredit}
+        </div>
+      ) : null}
+    </div>
+  );
+};
+
 /** Số đếm lên từ 0. */
 const useCount = (value: unknown, at: number, len: number) => {
   const frame = useCurrentFrame();
@@ -287,8 +303,9 @@ const Cover: React.FC<SceneProps> = ({ s, k }) => {
   const frame = useCurrentFrame();
   return (
     <>
+      {s.photo ? <div style={{ marginBottom: 44 }}><Photo s={s} height={440} at={0} /></div> : null}
       <Kicker text={s.kicker} />
-      <Title text={str(s.title)} size={fit(str(s.title), 150, 96, 20)} k={k} highlights={s.highlights} />
+      <Title text={str(s.title)} size={s.photo ? fit(str(s.title), 112, 80, 24) : fit(str(s.title), 150, 96, 20)} k={k} highlights={s.highlights} />
       {s.meta ? (
         <div
           style={{
@@ -313,7 +330,8 @@ const Cover: React.FC<SceneProps> = ({ s, k }) => {
 const Headline: React.FC<SceneProps> = ({ s, k }) => (
   <>
     <Kicker text={s.kicker} bg={k.accent} fg={INK} />
-    <Title text={str(s.text)} size={fit(str(s.text), 128, 84, 24)} k={k} highlights={s.highlights} />
+    <Title text={str(s.text)} size={s.photo ? fit(str(s.text), 96, 72, 28) : fit(str(s.text), 128, 84, 24)} k={k} highlights={s.highlights} />
+    {s.photo ? <div style={{ marginTop: 48 }}><Photo s={s} height={460} at={14} /></div> : null}
   </>
 );
 
@@ -999,6 +1017,7 @@ const NewsCard: React.FC<SceneProps> = ({ s, k }) => {
   return (
     <>
       <div style={{ ...sticker(WHITE), padding: "40px 44px", ...pop(frame, 0, 0, 14) }}>
+        {s.photo ? <div style={{ marginBottom: 30 }}><Photo s={s} height={360} at={4} /></div> : null}
         <div style={{ display: "flex", alignItems: "center", gap: 18, marginBottom: 30 }}>
           <div style={{ width: 72, height: 72, borderRadius: "50%", backgroundColor: INK, color: WHITE, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: DISPLAY, fontSize: 38, fontWeight: 800 }}>
             {src.trim()[0]?.toUpperCase()}
