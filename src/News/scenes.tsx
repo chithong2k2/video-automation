@@ -693,10 +693,51 @@ const Grid: React.FC<SceneProps> = ({ s, dur, k }) => {
 };
 
 /** Canvas: AI tự đặt hình trên khung 900 × 1200. */
+/**
+ * Khung bao các phần tử canvas -> viewBox ôm sát hình đã vẽ. AI hay vẽ ít, dồn một góc
+ * khung 900x1200, phần còn lại trắng trơn; ôm sát + phóng to (tối đa 1,5x) thì lấp đầy.
+ */
+export const canvasBox = (els: S[], maxZoom = 1.5) => {
+  const xs: number[] = [];
+  const ys: number[] = [];
+  const add = (x: unknown, y: unknown) => {
+    if (Number.isFinite(Number(x)) && Number.isFinite(Number(y))) xs.push(Number(x)), ys.push(Number(y));
+  };
+  for (const e of els) {
+    const n = (v: unknown, d = 0) => Number(v ?? d) || 0;
+    if (e.kind === "text") {
+      const w = n(e.w, 900);
+      const size = Math.max(32, n(e.size, 40));
+      const lines = Math.max(1, Math.ceil((str(e.text).length * size * 0.55) / Math.max(1, w)));
+      add(e.x, e.y), add(n(e.x) + w, n(e.y) + lines * size * n(e.lineHeight, 1.2));
+    } else if (e.kind === "rect") add(e.x, e.y), add(n(e.x) + n(e.w), n(e.y) + n(e.h));
+    else if (e.kind === "circle") add(n(e.x) - n(e.r), n(e.y) - n(e.r)), add(n(e.x) + n(e.r), n(e.y) + n(e.r));
+    else if (e.kind === "line") add(e.x1, e.y1), add(e.x2, e.y2);
+    else if (e.kind === "polygon") arr(e.points).forEach((p) => add(arr(p)[0], arr(p)[1]));
+    else if (e.kind === "path") {
+      const nums = str(e.d).match(/-?\d+(\.\d+)?/g) || [];
+      for (let i = 0; i + 1 < nums.length; i += 2) add(nums[i], nums[i + 1]);
+    }
+  }
+  if (!xs.length) return { x: 0, y: 0, w: 900, h: 1200 };
+  const pad = 30;
+  let x = Math.max(0, Math.min(...xs) - pad);
+  let y = Math.max(0, Math.min(...ys) - pad);
+  let w = Math.min(900, Math.max(...xs) + pad) - x;
+  let h = Math.min(1200, Math.max(...ys) + pad) - y;
+  // Không phóng quá maxZoom so với khung gốc: nới hộp quanh tâm nếu hình quá nhỏ.
+  const minW = 900 / maxZoom;
+  if (w < minW) (x -= (minW - w) / 2), (w = minW);
+  if (h < 160) (y -= (160 - h) / 2), (h = 160);
+  return { x, y, w, h };
+};
+
 const Canvas: React.FC<SceneProps> = ({ s, k }) => {
   const frame = useCurrentFrame();
   const els = arr(s.elements).slice(0, 30);
-  const scale = Math.min(INNER / 900, 1100 / 1200);
+  const box = canvasBox(els);
+  // Vùng nội dung ~952 x 1080: lấp chiều ngang, trừ khi hình quá cao thì lấp chiều dọc.
+  const scale = Math.min(INNER / box.w, 1060 / box.h);
   const draw = (e: S) => {
     const p = prog(frame, Number(e.delay) || 0, 16);
     const b = bounce(frame, Number(e.delay) || 0, 14);
@@ -770,7 +811,7 @@ const Canvas: React.FC<SceneProps> = ({ s, k }) => {
     }
   };
   return (
-    <svg width={900 * scale} height={1200 * scale} viewBox="0 0 900 1200" style={{ alignSelf: "center", overflow: "visible" }}>
+    <svg width={box.w * scale} height={box.h * scale} viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`} style={{ alignSelf: "center", overflow: "visible" }}>
       {els.map((e, i) => (
         <React.Fragment key={i}>{draw(e)}</React.Fragment>
       ))}

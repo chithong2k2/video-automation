@@ -304,7 +304,10 @@ Quy tắc cho canvas:
 - Toạ độ phải nằm trong 900 × 1200. Đừng đặt chữ ở x < 0 hoặc y > 1100.
 - "animate": "draw" cho đường/đa giác (vẽ dần), "grow" cho tròn (nở ra), bỏ trống thì trượt vào.
 - "delay" là số frame bắt đầu (30 frame = 1 giây). Đặt lệch nhau 4-8 frame để có nhịp.
-- Tối đa 30 phần tử. Nhiều hơn thì rối.
+- Tối thiểu 8, tối đa 30 phần tử. Canvas chỉ có tiêu đề + 2 ô chữ là cảnh TRỐNG — hỏng.
+- Dàn hình trải từ y≈0 tới y≈1000: tiêu đề trên cùng, hình chính ở giữa, kết luận/con số ở dưới.
+- Mỗi khối có chữ giải thích bên trong hoặc cạnh nó; nối các khối bằng line/path (mũi tên, luồng)
+  và có ít nhất một hình không phải chữ nhật (circle, polygon, path) để cảnh ra HÌNH chứ không ra slide.
 - Bản đồ địa lý thật thì toạ độ do bạn ước lượng sẽ méo — chỉ nên dùng cho sơ đồ khái niệm,
   không dùng khi cần đúng vị trí thật.
 
