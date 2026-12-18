@@ -81,7 +81,11 @@ async function attachPhotos(script, news) {
     if (s.photo == null) continue;
     const item = news[Number(s.photo) - 1];
     delete s.photo;
-    if (!item?.image || used.has(item.image)) continue;
+    if (!item?.image) continue;
+    if (used.has(item.image)) {
+      console.warn(`   ↺ Cảnh ${i + 1}: bỏ ảnh trùng (${item.source})`);
+      continue;
+    }
     used.add(item.image);
     try {
       const res = await axios.get(item.image, {
