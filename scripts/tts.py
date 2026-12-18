@@ -35,8 +35,9 @@ def chars_to_words(chars, starts, ends):
 
 
 def elevenlabs_tts(text, output_file, api_key):
-    # Mặc định: "Vy - Modern News & Tech Host" (nữ, giọng Hà Nội)
-    voice = os.environ.get("ELEVENLABS_VOICE_ID") or "zwB61aWIjhEvaXX7RPAC"
+    # Mặc định: Sarah (giọng premade, gói Free gọi được qua API).
+    # Vy (zwB61aWIjhEvaXX7RPAC, giọng Hà Nội) là giọng Voice Library -> 402 nếu chưa trả phí.
+    voice = os.environ.get("ELEVENLABS_VOICE_ID") or "EXAVITQu4vr4xnSDxMaL"
     model = os.environ.get("ELEVENLABS_MODEL") or "eleven_flash_v2_5"
     req = urllib.request.Request(
         f"https://api.elevenlabs.io/v1/text-to-speech/{voice}/with-timestamps",
