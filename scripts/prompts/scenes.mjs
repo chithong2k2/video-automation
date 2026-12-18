@@ -4,12 +4,15 @@
  */
 import { renderMinimums } from "../../src/library/catalog.mjs";
 
-/** Danh sách tin cho prompt; "CÓ ẢNH" = có ảnh bìa; 🔥 = đang viral (điểm HN / sao GitHub). */
+/**
+ * Danh sách tin cho prompt; "CÓ ẢNH" = có ảnh bìa; 🔥 = đang viral (điểm HN / sao GitHub).
+ * `_n` = số thứ tự trong danh sách gốc — giữ nguyên khi chỉ đưa vài bài, vì "photo": N tra theo số gốc.
+ */
 export const fmtNews = (newsItems = [], textLen = 700) =>
   newsItems
     .map(
       (n, i) =>
-        `[${i + 1}] ${n.title}\n    Nguồn: ${n.source || n.url || "?"} · ${n.publishedDate || "?"}${
+        `[${n._n || i + 1}] ${n.title}\n    Nguồn: ${n.source || n.url || "?"} · ${n.publishedDate || "?"}${
           n.image ? " · CÓ ẢNH" : ""
         }${n.hot ? `\n    🔥 ĐANG VIRAL: ${n.hot}` : ""}\n    ${String(n.text || "").slice(0, textLen)}`
     )

@@ -58,6 +58,8 @@ export function lintScript(script, sources) {
     chars += vo.length;
     if (s.type === "cover" && s.accent && !String(s.title || "").includes(s.accent))
       p.push(`${at}: "accent" = "${s.accent}" không có trong title.`);
+    if (s.photo !== undefined && !sources.some((n) => n._n === Number(s.photo) && n.image))
+      p.push(`${at}: "photo": ${s.photo} không phải bài CÓ ẢNH trong bài gốc (${sources.filter((n) => n.image).map((n) => n._n).join(", ") || "không có"}).`);
     if (s.type === "canvas" && (s.elements || []).length < 8)
       p.push(`${at}: canvas chỉ có ${(s.elements || []).length} phần tử (cần ≥ 8) — vẽ thêm hoặc đổi loại cảnh.`);
     for (const [label, v] of screenNumbers(s))

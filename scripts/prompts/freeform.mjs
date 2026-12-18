@@ -46,7 +46,7 @@ Repo GitHub được chọn khi nó hữu ích thật — video sẽ thành bài
 - "hookOptions": 3 câu mở đầu khác kiểu nhau (con số gây sốc / mâu thuẫn bất ngờ / hệ quả trực tiếp
   với người xem), mỗi câu ≤ 12 từ, cụ thể, có chủ thể. Cấm mở bằng "Bạn có biết", "Hôm nay",
   "Tin nóng", "Cực sốc". Rồi chọn câu mạnh nhất vào "hook".
-- "beats": 3–4 nhịp kể SAU cảnh mở đầu, mỗi nhịp MỘT ý, nối nhau thành câu chuyện:
+- "beats": 4 nhịp kể SAU cảnh mở đầu (chỉ 3 khi tin quá ít chi tiết), mỗi nhịp MỘT ý, nối nhau thành câu chuyện:
     tin tức    : chuyện gì xảy ra → chi tiết đắt nhất (số liệu / so sánh) → vì sao quan trọng / chuyện gì tiếp
     repo GitHub: nó giải quyết vấn đề gì → dùng thế nào → ai nên dùng / lưu ý (mới, giấy phép, độ ổn định)
   Mỗi nhịp gợi ý loại cảnh hợp nhất với DỮ LIỆU của nhịp đó (một số → stat; 2–4 số cùng đơn vị → bars;
