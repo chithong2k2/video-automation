@@ -137,8 +137,8 @@ Bỏ trống thì hệ thống tự chọn theo loại cảnh.
 kèm nhãn nguồn.
 - Chỉ dùng ảnh của bài ĐANG KỂ (đúng sự kiện, đúng công ty). Không lấy ảnh bài khác cho đẹp.
 - 2–3 cảnh có ảnh mỗi video khi có bài "CÓ ẢNH"; nên có ở cover + một cảnh "photo" giữa video.
-  Mỗi bài chỉ có 1 ảnh: hai cảnh dùng cùng N sẽ lặp ảnh, nên ưu tiên ảnh của các bài KHÁC NHAU
-  cùng nói về sự kiện này. Không đặt "photo" cho bài không ghi "CÓ ẢNH".
+  Mỗi bài chỉ có 1 ảnh và mỗi ảnh chỉ hiện MỘT lần: cảnh thứ hai dùng lại cùng N sẽ bị bỏ ảnh.
+  Muốn 2–3 ảnh thì dùng N của các bài KHÁC NHAU cùng nói về sự kiện này. Không đặt "photo" cho bài không ghi "CÓ ẢNH".
 - Cảnh có ảnh thì chữ phải ngắn hơn (title cover ≤ 7 từ, text headline ≤ 8 từ).
 
 ${renderMinimums()}

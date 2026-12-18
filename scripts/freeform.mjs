@@ -76,11 +76,13 @@ const PHOTO_TYPES = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "we
 async function attachPhotos(script, news) {
   fs.rmSync(PHOTO_DIR, { recursive: true, force: true });
   let made = 0;
+  const used = new Set(); // một ảnh chỉ hiện một lần (AI hay gắn cùng ảnh cho cover + photo)
   for (const [i, s] of (script.scenes || []).entries()) {
     if (s.photo == null) continue;
     const item = news[Number(s.photo) - 1];
     delete s.photo;
-    if (!item?.image) continue;
+    if (!item?.image || used.has(item.image)) continue;
+    used.add(item.image);
     try {
       const res = await axios.get(item.image, {
         responseType: "arraybuffer",
