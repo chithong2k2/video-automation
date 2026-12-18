@@ -230,7 +230,10 @@ ${renderMinimums()}
 ### 8. outro — bắt buộc là cảnh CUỐI
 { "type":"outro", "seconds":5,
   "cta":"Theo dõi Nexo Studio",
-  "sub":"Tin công nghệ, kể trong 40 giây" }
+  "sub":"Tin công nghệ mới mỗi Thứ 2 · 4 · 6" }
+Kênh ra video Thứ Hai, Thứ Tư, Thứ Sáu. TUYỆT ĐỐI không hứa "mỗi ngày", "hằng ngày",
+"hàng ngày" trong sub hay voiceover. Voiceover outro mẫu: "Theo dõi Nexo Studio để nhận
+tin công nghệ mới vào tối thứ Hai, thứ Tư và thứ Sáu."
 
 ### 9. canvas — TỰ VẼ. Dùng khi các loại trên không diễn đạt được ý bạn muốn.
 Không có giới hạn hình thức. Bạn tự đặt hình khối lên khung vẽ 900 × 1200 px

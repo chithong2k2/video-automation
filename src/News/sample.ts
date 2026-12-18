@@ -176,6 +176,6 @@ export const SAMPLE: NewsScript = {
       title: "Luật dữ liệu mới từ 1/7",
       items: ["Phải lưu dữ liệu trong nước", "Báo cáo sự cố trong 72 giờ", { text: "Chuyển dữ liệu ra nước ngoài tự do", ok: false }],
     },
-    { type: "outro", seconds: 5, cta: "Theo dõi Nexo Studio", sub: "Tin công nghệ, kể trong 40 giây", contact: "nexostudio.vn" },
+    { type: "outro", seconds: 5, cta: "Theo dõi Nexo Studio", sub: "Tin công nghệ mới mỗi Thứ 2 · 4 · 6", contact: "nexostudio.vn" },
   ]),
 };

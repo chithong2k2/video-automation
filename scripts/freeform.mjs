@@ -28,6 +28,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const EXA_API_KEY = process.env.EXA_API_KEY;
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 const PYTHON_BIN = process.env.PYTHON_BIN || "python";
+// Khớp SLOTS trong worker/src/index.js (T2/T4/T6 20:00). Đổi lịch thì đổi cả dòng này.
+const OUTRO_SUB = "Tin công nghệ mới mỗi Thứ 2 · 4 · 6";
 
 const args = process.argv.slice(2);
 const mode = args[0] || "render";
@@ -447,6 +449,12 @@ function render(scriptPath, outPath) {
       contact: "nexostudio.vn",
     });
     bumped.push("+outro (tự thêm cảnh kết logo)");
+  }
+  // Dòng phụ cảnh cuối do code đặt (khớp lịch worker T2/T4/T6), AI hay viết sai "mỗi ngày".
+  const end = script.scenes[script.scenes.length - 1];
+  if (end.sub !== OUTRO_SUB) {
+    end.sub = OUTRO_SUB;
+    bumped.push("sub outro theo lịch");
   }
   if (bumped.length) {
     fs.writeFileSync(abs, JSON.stringify(script, null, 2), "utf8");
