@@ -475,7 +475,7 @@ function uploadToRelease(videoPath, script) {
     "gh",
     [
       "release", "create", tag, `${videoPath}#video.mp4`,
-      ...(hasCover ? [`${cover}#cover.jpg`] : []),
+      ...(hasCover ? [cover] : []), // "#nhãn" chỉ đổi nhãn hiển thị, URL tải vẫn theo tên file
       "--title", `Daily Video ${new Date().toISOString().slice(0, 10)}`,
       "--notes", notes,
       "--repo", REPO,
@@ -483,8 +483,8 @@ function uploadToRelease(videoPath, script) {
     { cwd: ROOT, stdio: "inherit" }
   );
   const base = `https://github.com/${REPO}/releases/download/${tag}`;
-  const url = `${base}/video.mp4`;
-  const coverUrl = hasCover ? `${base}/cover.jpg` : "";
+  const url = `${base}/${path.basename(videoPath)}`;
+  const coverUrl = hasCover ? `${base}/${path.basename(cover)}` : ""; // run 50300489826: cover.jpg 404, video-cover.jpg 200
   console.log("✅ CDN:", url, coverUrl);
   return { url, coverUrl };
 }
