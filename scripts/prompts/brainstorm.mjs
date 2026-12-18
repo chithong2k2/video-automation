@@ -11,7 +11,7 @@
  * Bước 1: buildBrainstormPrompt -> 5 phương án khác nhau về bản chất
  * Bước 2: buildScriptPrompt    -> chấm điểm, chọn, rồi viết kịch bản
  */
-import { FREE_PRIMITIVES, fmtNews } from "./freeform.mjs";
+import { FREE_PRIMITIVES, PICK_STORY, fmtNews } from "./freeform.mjs";
 
 /** Menu rút gọn — chỉ để model biết cái gì dựng được, KHÔNG phải danh sách để chọn. */
 export const PRIMITIVE_MENU = `- cover    : mở đầu, một câu hook chữ cực to
@@ -49,8 +49,11 @@ export const buildBrainstormPrompt = (newsItems, bannedExtra = [], recentTypes =
 
   return `Bạn là đạo diễn hình ảnh cho Nexo Studio — kênh tin công nghệ tiếng Việt, video dọc.
 
-Nhiệm vụ ĐỢT NÀY chỉ là NGHĨ RA PHƯƠNG ÁN DỰNG HÌNH.
+Nhiệm vụ ĐỢT NÀY: CHỌN MỘT TIN, rồi NGHĨ RA PHƯƠNG ÁN DỰNG HÌNH cho tin đó.
 Chưa viết kịch bản. Chưa viết lời thoại. Chưa chọn phương án nào.
+
+## CHỌN TIN (ghi số [N] của tin đã chọn vào đầu "keyFact")
+${PICK_STORY}
 
 ## TIN ĐẦU VÀO
 ${fmtNews(newsItems)}${banned}
@@ -147,7 +150,7 @@ ${FREE_PRIMITIVES}
 
 ## LUẬT VIẾT KỊCH BẢN
 
-1. Chọn ĐÚNG MỘT tin làm chủ đề. Không gộp nhiều tin rời rạc.
+1. Chọn ĐÚNG MỘT tin làm chủ đề — chính tin mà "keyFact" nói tới. Không gộp nhiều tin rời rạc.
 2. Cấu trúc: cover (hook) -> 5-7 cảnh thân -> outro. Tổng 7-9 cảnh.
 3. Tổng thời lượng 35-45 giây là chuẩn; được phép tới 55 giây nếu cần đủ đất diễn đạt.
 4. Bám đúng bộ xương cảnh của phương án đã chọn. Không lặp một loại cảnh quá 2 lần

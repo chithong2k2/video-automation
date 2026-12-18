@@ -106,16 +106,25 @@ ${dir.brief}
   trong cùng video — 3 cảnh "grid" liền nhau là lỗi.${avoid}${recent}`;
 };
 
-/** Danh sách tin cho prompt; "CÓ ẢNH" = bài có ảnh bìa, cảnh dùng được "photo": N. */
+/** Danh sách tin cho prompt; "CÓ ẢNH" = bài có ảnh bìa, cảnh dùng được "photo": N; 🔥 = đang viral. */
 export const fmtNews = (newsItems = []) =>
   newsItems
     .map(
       (n, i) =>
         `[${i + 1}] ${n.title}\n    Nguồn: ${n.source || n.url || "?"} · ${n.publishedDate || "?"}${
           n.image ? " · CÓ ẢNH" : ""
-        }\n    ${String(n.text || "").slice(0, 700)}`
+        }${n.hot ? `\n    🔥 ĐANG VIRAL: ${n.hot}` : ""}\n    ${String(n.text || "").slice(0, 700)}`
     )
     .join("\n\n");
+
+/** Luật chọn chủ đề — dùng chung cho brainstorm, viết kịch bản và đường ép hướng. */
+export const PICK_STORY = `Chọn tin HOT nhất, đáng chia sẻ nhất cho người làm doanh nghiệp / công nghệ:
+   - Ưu tiên bài có dòng "🔥 ĐANG VIRAL" (điểm Hacker News / sao GitHub cao) hoặc sự kiện
+     mà NHIỀU nguồn cùng đưa tin. Tin quốc tế cũng được — viết lại hoàn toàn bằng tiếng Việt,
+     giữ nguyên tên riêng, ghi tên báo gốc.
+   - Nếu chọn repo GitHub: làm video CHIA SẺ KIẾN THỨC — repo giải quyết vấn đề gì, dùng thế nào,
+     ai nên dùng, vì sao đang được nhiều sao. Không bịa tính năng ngoài nội dung đã cho.
+   - Bỏ qua bài không phải công nghệ (lịch sử, đời sống...) dù điểm cao.`;
 
 export const FREE_PRIMITIVES = `
 ## BỘ CẢNH (18 loại — "canvas" để tự vẽ, còn lại dựng sẵn)
@@ -376,6 +385,7 @@ ${direction ? directionBlock(direction, recentTypes) : ""}
 
 ## LUẬT VIẾT KỊCH BẢN
 1. Chọn ĐÚNG MỘT tin làm chủ đề. Không gộp nhiều tin rời rạc.
+   ${PICK_STORY}
 2. Cấu trúc bắt buộc: cover (hook) → 5-7 cảnh thân → outro. Tổng 7-9 cảnh.
 3. Tổng thời lượng 35-45 giây là chuẩn; được phép tới 55 giây nếu cần đủ đất diễn đạt.
 4. Phải theo đúng "HƯỚNG DỰNG HÌNH" ở trên. Chuỗi primitive của video này phải KHÁC

@@ -38,29 +38,102 @@ const flag = (name, fallback) => {
   return i >= 0 ? args[i + 1] : fallback;
 };
 
-// ─── Exa: lấy tin thật ───────────────────────────────────────────────────────
-async function fetchNews(query) {
-  if (!EXA_API_KEY) throw new Error("Thiếu EXA_API_KEY");
-  console.log(`🔍 Exa: "${query}"`);
+// ─── Nguồn tin: Exa (VN + quốc tế) + Hacker News + GitHub ───────────────────
+const EXA = { headers: { "x-api-key": EXA_API_KEY, "Content-Type": "application/json" }, timeout: 45000 };
+const daysAgo = (d) => new Date(Date.now() - d * 864e5).toISOString();
+const NEWS_QUERIES = [
+  ["tin công nghệ AI nổi bật nhất", 8], // báo Việt Nam
+  ["biggest technology and AI news", 10], // báo quốc tế
+];
+
+async function exaSearch(query, numResults) {
   const { data } = await axios.post(
     "https://api.exa.ai/search",
-    {
-      query,
-      numResults: 8,
-      useAutoprompt: true,
-      contents: { text: { maxCharacters: 900 } },
-    },
-    { headers: { "x-api-key": EXA_API_KEY, "Content-Type": "application/json" } }
+    { query, numResults, type: "auto", category: "news", startPublishedDate: daysAgo(3), contents: { text: { maxCharacters: 900 } } },
+    EXA
   );
-  const items = (data.results || []).map((r) => ({
-    title: r.title,
-    text: r.text,
-    url: r.url,
-    source: new URL(r.url).hostname.replace(/^www\./, ""),
-    publishedDate: (r.publishedDate || "").slice(0, 10),
-    image: r.image || "", // ảnh bìa bài (og:image), không phải bài nào cũng có
+  return data.results || [];
+}
+
+/** Nội dung trang cho URL bất kỳ (bài Hacker News, repo GitHub) — Exa tự crawl. */
+async function exaContents(urls) {
+  if (!urls.length) return [];
+  const { data } = await axios.post("https://api.exa.ai/contents", { urls, text: { maxCharacters: 900 } }, EXA);
+  return data.results || [];
+}
+
+/** Đang viral trong giới công nghệ: bài trang nhất Hacker News điểm cao nhất. */
+async function hackerNewsHot(n = 4) {
+  const { data } = await axios.get("https://hn.algolia.com/api/v1/search", {
+    params: { tags: "front_page", hitsPerPage: 30 },
+    timeout: 15000,
+  });
+  return (data.hits || [])
+    .filter((h) => h.url)
+    .sort((a, b) => b.points - a.points)
+    .slice(0, n)
+    .map((h) => ({ url: h.url, title: h.title, hot: `Hacker News ${h.points} điểm · ${h.num_comments} bình luận` }));
+}
+
+/** Repo mới trong 7 ngày được nhiều sao nhất (GitHub không có API "trending" chính thức). */
+async function githubHot(n = 3) {
+  const token = process.env.GH_TOKEN || process.env.GITHUB_TOKEN;
+  const { data } = await axios.get("https://api.github.com/search/repositories", {
+    params: { q: `created:>${daysAgo(7).slice(0, 10)}`, sort: "stars", order: "desc", per_page: n },
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    timeout: 15000,
+  });
+  return (data.items || []).map((r) => ({
+    url: r.html_url,
+    title: `${r.full_name}: ${r.description || ""}`,
+    hot: `GitHub ${r.stargazers_count} sao trong 7 ngày (repo mã nguồn mở)`,
   }));
-  console.log(`🖼️ ${items.filter((n) => n.image).length}/${items.length} bài có ảnh bìa`);
+}
+
+const toItem = (r, extra = {}) => ({
+  title: r.title || extra.title || "",
+  text: r.text || extra.title || "",
+  url: r.url,
+  source: new URL(r.url).hostname.replace(/^www\./, ""),
+  publishedDate: (r.publishedDate || "").slice(0, 10),
+  image: r.image || "", // ảnh bìa bài (og:image), không phải bài nào cũng có
+  hot: extra.hot || "",
+});
+
+/**
+ * Gom tin từ nhiều nguồn; nguồn nào lỗi thì bỏ qua nguồn đó. Bài "hot" (HN, GitHub) đứng đầu.
+ * --query "..." thì chỉ tìm Exa theo câu đó (chạy tay).
+ */
+async function fetchNews(query) {
+  if (!EXA_API_KEY) throw new Error("Thiếu EXA_API_KEY");
+  const queries = query ? [[query, 10]] : NEWS_QUERIES;
+  const settled = await Promise.allSettled([
+    ...queries.map(([q, n]) => exaSearch(q, n)),
+    query ? Promise.resolve([]) : hackerNewsHot(),
+    query ? Promise.resolve([]) : githubHot(),
+  ]);
+  const [hn, gh] = settled.slice(-2).map((r) => (r.status === "fulfilled" ? r.value : []));
+  const searched = settled.slice(0, -2).flatMap((r) => (r.status === "fulfilled" ? r.value : []));
+  settled.forEach((r) => r.status === "rejected" && console.warn(`⚠️ Nguồn tin lỗi: ${r.reason?.message}`));
+
+  const hotList = [...hn, ...gh];
+  let crawled = [];
+  try {
+    crawled = await exaContents(hotList.map((h) => h.url));
+  } catch (e) {
+    console.warn(`⚠️ Exa contents lỗi: ${e.message} — dùng tiêu đề thay nội dung`);
+  }
+  const hot = hotList.map((h) => toItem(crawled.find((c) => c.url === h.url) || { url: h.url }, h));
+
+  const seen = new Set();
+  const items = [...hot, ...searched.map((r) => toItem(r))]
+    .filter((n) => n.url && !seen.has(n.url) && seen.add(n.url))
+    .slice(0, 24);
+  if (!items.length) throw new Error("Không nguồn nào trả về tin");
+  console.log(
+    `🔍 ${items.length} bài · Exa ${searched.length} · Hacker News ${hn.length} · GitHub ${gh.length} · ` +
+      `${items.filter((n) => n.image).length} bài có ảnh bìa`
+  );
   return items;
 }
 
@@ -561,9 +634,7 @@ const save = (script, file = "out/freeform-script.json") => {
   }
 
   if (mode === "live") {
-    const query = flag("query", "tin công nghệ AI mới nhất tuần này");
-    const news = await fetchNews(query);
-    if (!news.length) throw new Error("Exa không trả về tin nào");
+    const news = await fetchNews(flag("query", ""));
 
     const banned = envList("RECENT_TOPICS");
     const recentTypes = envList("RECENT_TYPES");
