@@ -20,7 +20,7 @@ import { fileURLToPath } from "node:url";
 import axios from "axios";
 import "dotenv/config";
 import { GoogleGenerativeAI } from "@google/generative-ai";
-import { buildEditorPrompt, buildScriptPrompt, outroVoice, MOTIONS } from "./prompts/freeform.mjs";
+import { buildEditorPrompt, buildScriptPrompt, askVoice, OUTRO_VOICE, MOTIONS } from "./prompts/freeform.mjs";
 import { lintScript } from "./lint.mjs";
 import { minSceneSeconds } from "../src/library/catalog.mjs";
 
@@ -292,7 +292,7 @@ async function writeScript(brief, news, recentTypes) {
   let problems = [];
   for (let attempt = 1; attempt <= 3; attempt++) {
     const script = await callGemini(buildScriptPrompt(brief, sources, { recentTypes, problems }), `kịch bản ${attempt}/3`);
-    script.scenes = (Array.isArray(script.scenes) ? script.scenes : []).filter((s) => !OUTRO_TYPES.includes(s.type));
+    script.scenes = (Array.isArray(script.scenes) ? script.scenes : []).filter((s) => ![...OUTRO_TYPES, "ask"].includes(s.type));
     problems = lintScript(script, sources);
     const chars = script.scenes.reduce((n, s) => n + String(s.voiceover || "").trim().length, 0);
     console.log(`✍️ ${script.scenes.map((s) => s.type).join(" > ")} · ${chars} ký tự lời · ${problems.length} lỗi`);
@@ -319,21 +319,17 @@ async function writeScript(brief, news, recentTypes) {
 }
 
 /**
- * Cảnh kết logo do code đặt: hỏi người xem câu hỏi của biên tập + kêu bình luận / theo dõi, dòng phụ khớp lịch worker.
- * question (chuỗi, kể cả rỗng) = chạy live: bỏ outro AI viết, đặt cảnh kết mới. Không truyền = render lại: chỉ thêm nếu thiếu.
+ * Hai cảnh kết do code đặt (người dùng muốn tách riêng): "ask" hỏi người xem câu hỏi của biên tập,
+ * rồi "outro" logo + bấm theo dõi + dòng lịch khớp worker.
+ * question (chuỗi, kể cả rỗng) = chạy live: bỏ cảnh kết AI viết, đặt mới. Không truyền = render lại: chỉ thêm logo nếu thiếu.
  */
 function addOutro(script, question) {
   const live = question !== undefined;
   const scenes = (script.scenes = script.scenes || []);
   if (live || !OUTRO_TYPES.includes(String(scenes.at(-1)?.type).toLowerCase())) {
-    if (live) script.scenes = scenes.filter((s) => !OUTRO_TYPES.includes(s.type));
-    script.scenes.push({
-      type: "outro",
-      seconds: 5,
-      cta: question || "Theo dõi Nexo Studio",
-      contact: "nexostudio.vn",
-      voiceover: outroVoice(question),
-    });
+    if (live) script.scenes = scenes.filter((s) => ![...OUTRO_TYPES, "ask"].includes(s.type));
+    if (question) script.scenes.push({ type: "ask", seconds: 4.5, question, emoji: "🗣️", voiceover: askVoice(question) });
+    script.scenes.push({ type: "outro", seconds: 4, cta: "Theo dõi Nexo Studio", contact: "nexostudio.vn", voiceover: OUTRO_VOICE });
   }
   script.scenes.at(-1).sub = OUTRO_SUB;
 }

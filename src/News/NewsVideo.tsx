@@ -233,13 +233,17 @@ const Header: React.FC<{
   </>
 );
 
-/** Gom từ thành cụm ngắn (≤3 từ, ngắt ở dấu câu) — phụ đề meme to, đọc một nhịp. */
+/**
+ * Gom từ thành cụm ngắn (≤3 từ) — phụ đề to, đọc một nhịp. Ngắt ở dấu câu hoặc chỗ giọng nghỉ > 0,12s
+ * (edge-tts WordBoundary không kèm dấu câu, nên khoảng lặng là dấu hiệu ngắt câu thật).
+ */
 export const chunkWords = (words: Word[], max = 3) => {
   const out: Word[][] = [];
   let cur: Word[] = [];
-  for (const w of words) {
+  for (const [i, w] of words.entries()) {
     cur.push(w);
-    if (cur.length >= max || /[.,!?;:]$/.test(w.w)) {
+    const next = words[i + 1];
+    if (cur.length >= max || /[.,!?;:]$/.test(w.w) || (next && next.s - w.e > 0.12)) {
       out.push(cur);
       cur = [];
     }

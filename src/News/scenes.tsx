@@ -107,6 +107,7 @@ export const normalize = (raw: S): S => {
     case "checklist":
     case "newscard":
     case "photo":
+    case "ask":
       return { ...s, type: t };
     case "image":
     case "picture":
@@ -145,6 +146,7 @@ export const EMOJI: Record<string, string> = {
   grid: "🔍",
   canvas: "🧭",
   outro: "🔔",
+  ask: "🗣️",
   donut: "🎯",
   line: "📈",
   ticker: "💹",
@@ -328,6 +330,37 @@ const Cover: React.FC<SceneProps> = ({ s, k }) => {
           {s.meta}
         </div>
       ) : null}
+    </>
+  );
+};
+
+/** Cảnh hỏi người xem (code thêm, trước cảnh logo): câu hỏi to + ô bình luận đang gõ. */
+const Ask: React.FC<SceneProps> = ({ s, k }) => {
+  const frame = useCurrentFrame();
+  const q = str(s.question || s.text);
+  return (
+    <>
+      <Kicker text={s.kicker || "BẠN NGHĨ SAO?"} bg={k.accent} fg={INK} />
+      <Title text={q} size={fit(q, 104, 72, 26)} k={k} highlights={s.highlights} />
+      <div
+        style={{
+          marginTop: 64,
+          ...sticker(WHITE),
+          display: "flex",
+          alignItems: "center",
+          gap: 24,
+          padding: "26px 32px",
+          ...pop(frame, 18, 0, 14),
+        }}
+      >
+        <div style={{ width: 72, height: 72, borderRadius: "50%", backgroundColor: k.accent, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 40 }}>💬</div>
+        <div style={{ flex: 1, fontFamily: BODY, fontSize: 36, fontWeight: 800, color: "#71717A" }}>{str(s.prompt) || "Bình luận ý kiến của bạn"}</div>
+        <div style={{ display: "flex", gap: 10 }}>
+          {[0, 1, 2].map((i) => (
+            <div key={i} style={{ width: 16, height: 16, borderRadius: "50%", backgroundColor: INK, opacity: 0.25 + 0.75 * Math.max(0, Math.sin((frame - i * 5) / 5)) }} />
+          ))}
+        </div>
+      </div>
     </>
   );
 };
@@ -1120,6 +1153,7 @@ const SCENES: Record<string, React.FC<SceneProps>> = {
   quote: Quote,
   grid: Grid,
   canvas: Canvas,
+  ask: Ask,
   outro: Outro,
 };
 

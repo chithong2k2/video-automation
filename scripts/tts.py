@@ -59,7 +59,9 @@ def elevenlabs_tts(text, output_file, api_key):
 async def edge_tts_words(text, output_file):
     import edge_tts
 
-    communicate = edge_tts.Communicate(text, EDGE_VOICE, rate="+5%", pitch="+0Hz")
+    # edge-tts >= 7 mặc định chỉ gửi SentenceBoundary -> chia đều thời gian câu cho từng từ làm phụ đề trôi
+    # lệch giọng (nhất là qua dấu phẩy). Xin WordBoundary để có mốc thật của từng từ.
+    communicate = edge_tts.Communicate(text, EDGE_VOICE, rate="+5%", pitch="+0Hz", boundary="WordBoundary")
     word_boundaries = []
     sentence_boundaries = []
 

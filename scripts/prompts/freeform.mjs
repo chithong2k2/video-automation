@@ -4,19 +4,19 @@
  *   1. buildEditorPrompt  : đọc mọi tin → chọn MỘT tin → bản brief (sự thật nguyên văn, hook, dàn ý).
  *   2. buildScriptPrompt  : chỉ nhìn brief + bài đã chọn → viết cảnh + lời đọc trong ngân sách ký tự.
  * Kịch bản xong được scripts/lint.mjs soát; có lỗi thì gọi lại bước 2 kèm danh sách lỗi.
- * Cảnh kết (outro) do code thêm — Gemini không viết; nó hỏi "question" của biên tập.
+ * Hai cảnh kết do code thêm — Gemini không viết: "ask" (hỏi "question" của biên tập) rồi "outro" (logo + theo dõi).
  */
 import { SCENES, fmtNews } from "./scenes.mjs";
 
 /**
  * NGÂN SÁCH LỜI ĐỌC — ElevenLabs gói Free 10.000 ký tự/tháng. Lịch T2/T4/T6 ≈ 13 video/tháng
- * → 560 ký tự nội dung + ~120 ký tự cảnh kết ≈ 680/video ≈ 8.800/tháng (chạy thử dùng giọng free).
- * ≈ 33 giây đọc nội dung → video ~45 giây. Lên 5 video/tuần thì giữa tháng hết ký tự → tự về giọng free.
+ * → 540 ký tự nội dung + ~140 ký tự 2 cảnh kết ≈ 680/video; tháng nhiều nhất 14 video ≈ 9.500 (chạy thử dùng giọng free).
+ * ≈ 32 giây đọc nội dung → video ~45–50 giây. Lên 5 video/tuần thì giữa tháng hết ký tự → tự về giọng free.
  */
-export const VOICE_BUDGET = 560;
-/** Lời đọc cảnh kết: câu hỏi của biên tập + kêu gọi bình luận / theo dõi (khớp lịch worker). */
-export const outroVoice = (question) =>
-  `${question ? `${question} ` : ""}Bình luận cho Nexo biết nhé, và theo dõi để xem tin mới thứ Hai, Tư, Sáu!`;
+export const VOICE_BUDGET = 540;
+/** Hai cảnh kết do code thêm: hỏi người xem (câu hỏi của biên tập), rồi logo + theo dõi (khớp lịch worker). */
+export const askVoice = (question) => `${question} Bình luận cho Nexo biết nhé!`;
+export const OUTRO_VOICE = "Theo dõi Nexo Studio để xem tin mới thứ Hai, Tư, Sáu nhé!";
 
 /** Phong cách chuyển động — khoá khớp MOTIONS trong src/News/NewsVideo.tsx. */
 export const MOTIONS = {
@@ -145,9 +145,9 @@ Bài ghi "CÓ ẢNH" thì cảnh cover / headline / newscard / quote / photo đ�
 ## LUẬT KỊCH BẢN
 1. 7–8 cảnh: cảnh 1 là "cover" (hook) → mỗi nhịp trong dàn ý một cảnh → cảnh CHỐT cuối cùng.
    Cảnh chốt: "headline" (kicker "ĐIỀU CẦN NHỚ" hoặc tương tự) hoặc "checklist" tóm 2–3 ý; voiceover nói
-   câu chốt, kết bằng một câu trọn vẹn — KHÔNG kêu gọi theo dõi / bình luận (cảnh kết do hệ thống thêm,
-   sẽ hỏi người xem: "${brief.question}").
-   KHÔNG viết cảnh "outro".
+   câu chốt, kết bằng một câu trọn vẹn — KHÔNG kêu gọi theo dõi / bình luận (hệ thống tự thêm sau đó một
+   cảnh hỏi người xem "${brief.question}" và một cảnh logo).
+   KHÔNG viết cảnh "outro" hay "ask".
 2. Chỉ dùng loại cảnh trong danh sách trên. Không lặp một loại quá 2 lần; hai cảnh liền nhau khác loại.
 3. Mọi con số trên hình phải có NGUYÊN VĂN trong "Sự thật được phép dùng" (cùng giá trị, cùng đơn vị).
    Không tính toán ra số mới, không làm tròn, không bịa "series" cho ticker.

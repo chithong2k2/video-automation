@@ -23,6 +23,7 @@ export const MIN_SCENE_SECONDS = {
   checklist: 5,
   newscard: 4.5,
   photo: 4,
+  ask: 4.5, // code thêm (câu hỏi người xem) — Gemini không viết
   outro: 4,
 };
 

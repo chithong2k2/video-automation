@@ -5,7 +5,7 @@
 import { MIN_SCENE_SECONDS } from "../src/library/catalog.mjs";
 import { VOICE_BUDGET } from "./prompts/freeform.mjs";
 
-const TYPES = Object.keys(MIN_SCENE_SECONDS).filter((t) => t !== "outro");
+const TYPES = Object.keys(MIN_SCENE_SECONDS).filter((t) => t !== "outro" && t !== "ask"); // 2 cảnh kết do code thêm
 
 /** Mọi cách đọc một chuỗi số: "27,673" → 27673 | 27.673; "6,5" → 65 | 6.5. */
 const readings = (s) => {
