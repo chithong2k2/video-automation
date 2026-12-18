@@ -1,0 +1,43 @@
+name: Voice Test
+
+# Thử giọng ElevenLabs bằng key trong secret, không render/không đăng gì.
+# In danh sách giọng tài khoản dùng được (category premade = miễn phí qua API).
+on:
+  workflow_dispatch:
+    inputs:
+      voice_id:
+        description: "ElevenLabs voice ID (mặc định: Sarah, giọng premade)"
+        required: true
+        default: "EXAVITQu4vr4xnSDxMaL"
+      text:
+        description: "Câu đọc thử (~10 giây)"
+        required: true
+        default: "Google vừa ra mắt Gemini Titanium, mô hình trí tuệ nhân tạo chuyên về an ninh mạng. Trong thử nghiệm, nó phát hiện một trăm bốn mươi lỗ hổng chưa từng được biết đến, nhanh hơn đội ngũ chuyên gia gấp nhiều lần."
+
+jobs:
+  voice:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+      ELEVENLABS_VOICE_ID: ${{ inputs.voice_id }}
+      TEXT: ${{ inputs.text }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: List voices
+        run: |
+          curl -s -H "xi-api-key: $ELEVENLABS_API_KEY" https://api.elevenlabs.io/v1/voices \
+            | python3 -c 'import json,sys; [print(v["category"], v["voice_id"], v["name"], v.get("labels",{}).get("gender","")) for v in json.load(sys.stdin).get("voices",[])]'
+
+      - name: Speak
+        run: |
+          printf '%s' "$TEXT" > t.txt
+          python3 scripts/tts.py t.txt voice.mp3 words.json
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: voice-${{ inputs.voice_id }}
+          path: voice.mp3
+          if-no-files-found: warn
