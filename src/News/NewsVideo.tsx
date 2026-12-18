@@ -5,7 +5,8 @@ import { EMOJI, Scene, normalize } from "./scenes";
 
 type Word = { w: string; s: number; e: number };
 export type NewsScene = { type: string; seconds?: number; audio?: string; words?: Word[]; emoji?: string; [k: string]: any };
-export type NewsScript = { brand?: string; metadata?: { category?: string }; scenes: NewsScene[] };
+/** still: render ảnh bìa — ẩn phụ đề và thanh tiến trình. */
+export type NewsScript = { brand?: string; metadata?: { category?: string }; scenes: NewsScene[]; still?: boolean };
 
 const TRANS = 10; // số frame chuyển cảnh (cảnh cũ nằm dưới trong lúc cảnh mới loang ra)
 const frames = (s: NewsScene, fps: number) => Math.max(1, Math.round((s.seconds ?? 4) * fps));
@@ -54,12 +55,12 @@ export const NewsVideo: React.FC<NewsScript> = (script) => {
               <Scene s={s} dur={dur} k={k} />
             </div>
             <IconBadge emoji={raw.emoji || EMOJI[s.type] || "📌"} k={k} seed={i} />
-            {Array.isArray(raw.words) && raw.words.length ? <Captions words={raw.words} k={k} /> : null}
+            {!script.still && Array.isArray(raw.words) && raw.words.length ? <Captions words={raw.words} k={k} /> : null}
           </SceneLayer>
         </Sequence>
       ))}
 
-      {cur ? <Header brand={script?.brand} category={script?.metadata?.category} timed={timed} frame={frame} k={cur.k} /> : null}
+      {cur ? <Header brand={script?.brand} category={script?.metadata?.category} timed={script.still ? [] : timed} frame={frame} k={cur.k} /> : null}
     </AbsoluteFill>
   );
 };

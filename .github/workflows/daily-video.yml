@@ -118,5 +118,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: rendered-video-${{ github.run_id }}
-          path: out/video.mp4
+          path: |
+            out/video.mp4
+            out/video-cover.jpg
           retention-days: 7

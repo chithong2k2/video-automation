@@ -495,6 +495,8 @@ async function addVoice(script) {
 // ─── Đăng bài: GitHub Release CDN + webhook Activepieces ─────────────────────
 const WEBHOOK = process.env.ACTIVEPIECES_WEBHOOK_URL;
 const REPO = process.env.RELEASE_REPO || "chithong2k2/video-automation";
+/** out/video.mp4 -> out/video-cover.jpg (ảnh bìa Reel, render() tạo). */
+const coverOf = (videoPath) => videoPath.replace(/\.mp4$/i, "") + "-cover.jpg";
 
 function uploadToRelease(videoPath, script) {
   const tag = `v${Date.now()}`;
@@ -513,23 +515,28 @@ function uploadToRelease(videoPath, script) {
   ].join("\n");
 
   console.log("☁️ Upload lên GitHub Release...");
+  const cover = coverOf(videoPath);
+  const hasCover = fs.existsSync(cover);
   // execFileSync + mảng tham số: chữ do AI viết ($, `) không bị shell diễn giải
   execFileSync(
     "gh",
     [
       "release", "create", tag, `${videoPath}#video.mp4`,
+      ...(hasCover ? [`${cover}#cover.jpg`] : []),
       "--title", `Daily Video ${new Date().toISOString().slice(0, 10)}`,
       "--notes", notes,
       "--repo", REPO,
     ],
     { cwd: ROOT, stdio: "inherit" }
   );
-  const url = `https://github.com/${REPO}/releases/download/${tag}/video.mp4`;
-  console.log("✅ CDN:", url);
-  return url;
+  const base = `https://github.com/${REPO}/releases/download/${tag}`;
+  const url = `${base}/video.mp4`;
+  const coverUrl = hasCover ? `${base}/cover.jpg` : "";
+  console.log("✅ CDN:", url, coverUrl);
+  return { url, coverUrl };
 }
 
-async function triggerWebhook(videoUrl, script) {
+async function triggerWebhook({ url: videoUrl, coverUrl }, script) {
   if (!WEBHOOK) {
     console.warn("⚠️ Thiếu ACTIVEPIECES_WEBHOOK_URL — video đã render nhưng KHÔNG được đăng.");
     return false;
@@ -542,6 +549,7 @@ async function triggerWebhook(videoUrl, script) {
   console.log("🔔 Gửi Activepieces...");
   await axios.post(WEBHOOK, {
     videoUrl,
+    coverUrl, // ảnh bìa Reel 1080x1920 (jpg); rỗng nếu render bìa lỗi
     title: script.metadata?.topic || "Video Nexo Studio",
     hashtags: Array.isArray(tags) ? tags.join(" ") : tags,
     cta,
@@ -552,8 +560,7 @@ async function triggerWebhook(videoUrl, script) {
 }
 
 async function publish(videoPath, script) {
-  const url = uploadToRelease(videoPath, script);
-  await triggerWebhook(url, script);
+  await triggerWebhook(uploadToRelease(videoPath, script), script);
 }
 
 // ─── Render ──────────────────────────────────────────────────────────────────
@@ -588,23 +595,21 @@ function render(scriptPath, outPath) {
   const seconds = (script.scenes || []).reduce((n, s) => n + (s.seconds || 4), 0);
   console.log(`🎬 ${script.scenes.length} cảnh · ${seconds.toFixed(1)}s → ${outPath}`);
 
-  const composition = "NewsVideo"; // src/News/NewsVideo.tsx
-
-  execFileSync(
-    process.platform === "win32" ? "npx.cmd" : "npx",
-    [
-      "remotion",
-      "render",
-      "src/index.ts",
-      composition,
-      outPath,
-      `--props=${scriptPath}`,
-      "--concurrency=4",
-    ],
-    // Windows: npx là .cmd, execFileSync không spawn được nếu thiếu shell
-    { cwd: ROOT, stdio: "inherit", shell: process.platform === "win32" }
-  );
+  const remotion = (...a) =>
+    execFileSync(process.platform === "win32" ? "npx.cmd" : "npx", ["remotion", ...a], {
+      cwd: ROOT,
+      stdio: "inherit",
+      shell: process.platform === "win32", // Windows: npx là .cmd, cần shell
+    });
+  remotion("render", "src/index.ts", "NewsVideo", outPath, `--props=${scriptPath}`, "--concurrency=4");
   console.log(`✅ Xong: ${outPath}`);
+
+  // Ảnh bìa Reel: cuối cảnh mở đầu (chữ + ảnh đã hiện đủ), ẩn phụ đề và thanh tiến trình.
+  const coverProps = abs.replace(/\.json$/i, "") + ".cover.json";
+  fs.writeFileSync(coverProps, JSON.stringify({ ...script, still: true }), "utf8");
+  const coverFrame = Math.min(60, Math.round((script.scenes[0].seconds || 4) * 30) - 2);
+  remotion("still", "src/index.ts", "NewsVideo", coverOf(outPath), `--frame=${coverFrame}`, `--props=${coverProps}`, "--image-format=jpeg");
+  console.log(`🖼️ Bìa: ${coverOf(outPath)}`);
 }
 
 const save = (script, file = "out/freeform-script.json") => {
